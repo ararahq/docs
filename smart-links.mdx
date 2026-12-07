@@ -1,7 +1,7 @@
 ---
 title: 'Smart Links: links curtos rastreáveis no WhatsApp'
 sidebarTitle: 'Smart Links'
-description: 'Links curtos em ararahq.com que contam cliques: link de WhatsApp com QR Code, botão SMART_LINK em templates e encurtamento automático de URLs nas mensagens.'
+description: 'Links curtos em ararahq.com que contam cliques: link de WhatsApp com QR Code, botão SMART_LINK em templates e encurtamento automático de URLs nas variáveis de template.'
 keywords: ['smart links', 'short url', 'tracking', 'clique', 'qr code', 'wa.me', 'template']
 ---
 
@@ -16,7 +16,7 @@ Há três formas de gerar esses links:
 | Forma | Destino | Como cria |
 |---|---|---|
 | **Smart Link de WhatsApp** | `wa.me` do seu número, com texto inicial opcional | `POST /v1/smart-links/whatsapp` |
-| **Link de mensagem** | Qualquer URL, um link por mensagem enviada | Botão `SMART_LINK` no template, URL em variável ou URL no texto da mensagem dentro da janela de 24h |
+| **Link de mensagem** | Qualquer URL, um link por mensagem enviada | Botão `SMART_LINK` no template ou URL em variável de template |
 | **Link avulso** | Qualquer URL | Dashboard, em **Links** |
 
 Links de mensagem ficam associados à mensagem, e por isso ao destinatário e à campanha.
@@ -25,7 +25,7 @@ Links de mensagem ficam associados à mensagem, e por isso ao destinatário e à
 |---|---|
 | Botão `SMART_LINK` do template | Cada mensagem ganha um link curto para o destino do botão |
 | Variável de template que começa com `http` | A variável é trocada pelo link curto |
-| `body` de mensagem dentro da janela de 24h | Toda URL do texto é trocada pelo link curto |
+| `body` de mensagem dentro da janela de 24h | Nada: o texto chega ao cliente como você enviou, com a URL original |
 
 ## Usar em um template
 
@@ -101,9 +101,9 @@ await sdk.messages.send({
 
 O cliente recebe `https://ararahq.com/l/{code}` no lugar da URL.
 
-## Usar em uma mensagem dentro da janela de 24h
+## Em uma mensagem dentro da janela de 24h
 
-Em mensagem dentro da janela de 24h, toda URL no `body` é encurtada automaticamente. Não há campo extra:
+Mensagem de texto dentro da janela de 24h não é encurtada. O cliente recebe a URL exatamente como está no `body`, com o seu domínio, e a resposta da API devolve o mesmo texto:
 
 ```bash
 curl -X POST https://api.ararahq.com/v1/messages \
@@ -115,9 +115,11 @@ curl -X POST https://api.ararahq.com/v1/messages \
   }'
 ```
 
+Para contar cliques numa conversa, crie um link avulso no dashboard, em **Links**, e coloque esse link no texto.
+
 ## Em campanhas
 
-`POST /v1/campaigns` e `POST /v1/messages/batch` aplicam o mesmo encurtamento a cada contato. Numa campanha com teste A/B, os cliques nesses links alimentam a métrica `CLICKED`. Ver [Campanhas de marketing](/marketing).
+`POST /v1/campaigns` e `POST /v1/messages/batch` aplicam o encurtamento de template (botão `SMART_LINK` e variável) a cada contato. Numa campanha com teste A/B, os cliques nesses links alimentam a métrica `CLICKED`. Ver [Campanhas de marketing](/marketing).
 
 ## Smart Link de WhatsApp
 

@@ -195,6 +195,13 @@ Dispara quando o cliente manda mensagem para um número próprio da organizaçã
 | `reply.kind` | string | `button` (botão de mensagem interativa), `list` (opção de lista) ou `template_button` (resposta rápida de template). |
 | `reply.id` | string | O `id` que você definiu ao enviar o botão ou a opção. Em `template_button`, é o payload do botão do template. |
 | `reply.title` | string | O texto que o cliente viu. |
+| `contacts` | array | Só aparece quando a mensagem é um cartão de contato. Um item por contato compartilhado. |
+| `contacts[].name` | string | Nome do contato. |
+| `contacts[].phones` | array | Telefones: `phone` (como está no cartão), `wa_id` (número no WhatsApp, só dígitos, ou `null`) e `type` (`CELL`, `WORK` etc., ou `null`). |
+| `contacts[].emails` | array de string | E-mails do contato. Pode vir vazio. |
+| `contacts[].org` | string | Empresa do contato, ou `null`. |
+
+Num cartão de contato, `body` traz o nome e os telefones em texto (`Contato: Maria Souza (Indústria Norte)`, uma linha por telefone e por e-mail) e `contacts` traz os mesmos dados estruturados. Trate o conteúdo como dado digitado por terceiros: valide o telefone antes de usar.
 
 Mensagem digitada não traz `reply`. Num toque de botão, `body` repete o texto que o cliente viu. Decida pelo `reply.id`, não pelo `title`: o texto pode mudar, o `id` é seu.
 
@@ -251,6 +258,7 @@ Dispara quando sua equipe manda uma mensagem pelo app do WhatsApp Business, num 
 | `transcription_summary` | string | Resumo ou transcrição da mídia, quando disponível. |
 | `timestamp` | string (ISO 8601) | Horário do aparelho que enviou. |
 | `provider` | string | `META`. |
+| `contacts` | array | Só aparece quando sua equipe enviou um cartão de contato. Mesmo formato de [`message.received`](#message-received). |
 
 ### `message.link_clicked`
 
