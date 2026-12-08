@@ -11,16 +11,21 @@ Histórico de mudanças significativas. Adotamos [SemVer](https://semver.org/lan
   **Política de breaking changes**: anunciadas com **≥ 6 meses de antecedência** via email, banner no dashboard e tag `deprecated` no SDK. Endpoints removidos só após período de sunset.
 </Note>
 
+## Dezembro 2026
+
+### Contratação
+- **Contratação só com o time de vendas**, por diagnóstico, demonstração e proposta. O painel deixa de vender plano, e a API responde `409 SALES_ONLY` (com `details.salesUrl`) quando uma conta sem plano pago tenta comprar. O plano da conta é ativado junto com o contrato. Quem já assinava mantém as condições contratadas.
+
 ## Outubro 2026
 
 ### Planos e preços
-- **Nova tabela de planos**: Voo (R$ 997/mês, 50.000 envios por mês), Primeira Classe (R$ 2.900/mês, com implantação feita pelo time por R$ 2.900, uma vez) e Sob medida (preço por faixa de volume, para mais de 100 mil mensagens por mês). Detalhes em [Preços e limites](/concepts/pricing).
+- **Nova tabela de planos**: Voo (50.000 envios por mês), Primeira Classe (com implantação feita pelo time) e Sob medida (para mais de 100 mil mensagens por mês). Os preços dessa tabela deixaram de valer em dezembro de 2026. Detalhes em [Preços e limites](/concepts/pricing).
 - Quem assinou um plano anterior mantém o preço e as condições contratadas.
 
 ## Setembro 2026
 
 ### Planos e preços
-- **Nova tabela para contas criadas a partir de 10/09/2026**: Essencial (R$ 597/mês, até 20.000 mensagens enviadas no mês), Voo (R$ 997/mês, até 50.000) e Primeira Classe (sob consulta, sem teto). Os planos se diferenciam por assentos, números e automações. Ver [Preços e limites](/concepts/pricing).
+- **Nova tabela para contas criadas a partir de 10/09/2026**: Essencial (até 20.000 mensagens enviadas no mês), Voo (até 50.000) e Primeira Classe (sem teto). Os preços dessa tabela deixaram de valer em dezembro de 2026. Os planos se diferenciam por assentos, números e automações. Ver [Preços e limites](/concepts/pricing).
 - **Mensagem a preço de custo** nos planos novos: tarifa Meta do país de destino mais US$ 0,001 do provedor, convertidos pelo câmbio da Arara, sem taxa por mensagem.
 - **Câmbio de fonte única**, com referência de R$ 5,85 por dólar.
 - **Campanhas em todos os planos.**

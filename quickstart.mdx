@@ -44,12 +44,12 @@ Para enviar do seu número, com os seus templates, siga os passos abaixo.
 
 Todo envio pela API é real e sai do seu número. Para o primeiro envio a sua organização precisa de:
 
-1. **Plano assinado.** Sem assinatura a API recusa o envio com `403 ACCOUNT_NOT_ACTIVATED`. Assine em [Faturamento](https://app.ararahq.com/dashboard/faturamento). Veja os planos em [Preços](/concepts/pricing).
+1. **Plano ativo.** A contratação é feita com o [time de vendas](https://ararahq.com/contato#vendas), por proposta, e o plano da sua conta é ativado junto com o contrato. Sem plano ativo a API recusa o envio com `403 ACCOUNT_NOT_ACTIVATED`. Veja como a cobrança funciona em [Preços](/concepts/pricing).
 2. **Número conectado.** Conecte em [Números](https://app.ararahq.com/dashboard/numeros). Veja [Números](/numbers).
 3. **Um template aprovado pela Meta.** Crie em [Templates](https://app.ararahq.com/dashboard/templates). Veja [Templates](/concepts/templates).
 4. **Saldo na carteira.** Recarregue em [Faturamento](https://app.ararahq.com/dashboard/faturamento). Veja [Carteira](/concepts/pricing#carteira).
 
-Criar a conta e gerar a chave de API não exige plano. Você pode conectar o número e criar o template antes de assinar.
+Criar a conta e gerar a chave de API não exige plano. Você pode conectar o número e criar o template antes de o contrato começar.
 
 ## Passo a passo
 
@@ -188,7 +188,7 @@ Criar a conta e gerar a chave de API não exige plano. Você pode conectar o nú
 |---|---|---|
 | `401` | A chave não existe, foi revogada, expirou ou não começa com `ara_live_`. | Confira o valor de `ARARA_API_KEY`. |
 | `403` sem `error.code` | O header `Authorization` não chegou, ou a chave não tem permissão de envio. | Confira o header `Authorization: Bearer ...` e a permissão `MESSAGES_SEND` da chave. |
-| `403 ACCOUNT_NOT_ACTIVATED` | A organização ainda não tem plano assinado (`details.reason` = `FIRST_SUBSCRIPTION_REQUIRED`). | Assine um plano em [Faturamento](https://app.ararahq.com/dashboard/faturamento). |
+| `403 ACCOUNT_NOT_ACTIVATED` | A organização ainda não tem plano ativo (`details.reason` = `FIRST_SUBSCRIPTION_REQUIRED`). | Fale com o [time de vendas](https://ararahq.com/contato#vendas): o plano é ativado junto com o contrato. |
 | `403 NO_DEDICATED_NUMBER` | A organização não tem número conectado. | Conecte um número em [Números](https://app.ararahq.com/dashboard/numeros). |
 | `409 CONFLICT` | Não existe template com esse nome na sua organização. | Confira o `templateName` em [Templates](https://app.ararahq.com/dashboard/templates). |
 | `422 TEMPLATE_NOT_SENDABLE` | O template ainda está em análise, foi reprovado ou desativado. | Aguarde a aprovação da Meta ou corrija o template. |

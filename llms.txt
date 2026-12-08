@@ -7,7 +7,7 @@
 Antes de escrever código, saiba:
 
 - **Todo envio é real e cobrado.** Não existe modo de teste nem chave de teste; para prova de conceito, o especialista libera um número de sandbox da Arara, que também envia de verdade. Não rode um envio de exemplo sem o usuário confirmar o número de destino.
-- **Pré-requisitos da conta** (feitos pelo usuário no painel, não pela API): plano assinado, número conectado, pelo menos um template aprovado pela Meta e saldo na carteira. Sem eles o envio responde `403 ACCOUNT_NOT_ACTIVATED`, `403 NO_DEDICATED_NUMBER`, `409 CONFLICT` (template não existe) ou `402 INSUFFICIENT_FUNDS`.
+- **Pré-requisitos da conta** (feitos com o time e no painel, não pela API): plano ativo, contratado com o time de vendas em https://ararahq.com/contato#vendas, número conectado, pelo menos um template aprovado pela Meta e saldo na carteira. Sem eles o envio responde `403 ACCOUNT_NOT_ACTIVATED`, `403 NO_DEDICATED_NUMBER`, `409 CONFLICT` (template não existe) ou `402 INSUFFICIENT_FUNDS`.
 - **Chave de API**: criada em https://app.ararahq.com/dashboard/apikeys, formato `ara_live_...`, lida da variável de ambiente `ARARA_API_KEY`. Nunca no código nem no frontend.
 - **Fora da janela de 24h só template.** Texto livre (`body`) só funciona se o cliente escreveu nas últimas 24h; senão `422 CONVERSATION_WINDOW_CLOSED`.
 - **`202` não é entrega.** O envio é assíncrono: o resultado final (`delivered`, `read`, `failed`) chega pelo webhook `message.status_updated`.
@@ -152,7 +152,7 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 |---|---|---|
 | `401` (corpo fora do envelope) | Chave inválida, revogada ou expirada | Não retente. Avise para trocar a chave. |
 | `403` sem `error.code` | Header `Authorization` ausente ou chave sem permissão para a rota | Não retente. Confira o header e as permissões da chave. |
-| `403 ACCOUNT_NOT_ACTIVATED` | Conta sem plano assinado | Não retente. O usuário assina no painel. |
+| `403 ACCOUNT_NOT_ACTIVATED` | Conta sem plano ativo | Não retente. O plano é ativado junto com o contrato, pelo time de vendas. |
 | `403 NO_DEDICATED_NUMBER` | Conta sem número conectado | Não retente. O usuário conecta no painel. |
 | `402 INSUFFICIENT_FUNDS` | Sem saldo | Não retente. O usuário recarrega. |
 | `409 CONFLICT` | Template com esse nome não existe na conta | Não retente. Corrija `templateName`. |
@@ -197,7 +197,7 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
   Template: `{ "receiver": "+5511999999999", "templateName": "confirmacao_compra", "templateVariables": ["#123"], "sender?": "+55...", "scheduled_at?": "ISO 8601" }`
   Janela aberta: `{ "receiver": "+55...", "type": "text", "body": "..." }` — `type` também aceita `interactive`, `location`, `reaction`
   Resposta 202: `{ "id": "ara_msg_...", "status": "PENDING", "mode": "LIVE", "sender", "receiver", "body", "cost", "reason" }`
-  Pré-requisitos do envio: plano assinado (senão `403 ACCOUNT_NOT_ACTIVATED`), número conectado (senão `403 NO_DEDICATED_NUMBER`), template aprovado e saldo. Não existe envio de demonstração gratuito para conta nova.
+  Pré-requisitos do envio: plano ativo, contratado com o time de vendas (senão `403 ACCOUNT_NOT_ACTIVATED`), número conectado (senão `403 NO_DEDICATED_NUMBER`), template aprovado e saldo. Não existe envio de demonstração gratuito para conta nova.
 - `POST /v1/messages/batch` — envio em lote (até 1000 por chamada, mesmo template)
 - `GET /v1/messages/{id}` — status (`PENDING`, `SCHEDULED`, `PROCESSING`, `SENT`, `DELIVERED`, `READ`, `FAILED`, `CANCELED`), custo e `reason` quando falha
 - `POST /v1/conversations/window-status` — `{ "phones": ["+5511999999999"] }` (até 200) → `{ "results": [{ "phone", "isWindowOpen", "windowExpiresAt", "hoursRemaining", "conversationId" }], "truncated" }`
