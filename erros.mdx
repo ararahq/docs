@@ -58,11 +58,11 @@ Trate primeiro pelo status HTTP. Só leia `error.code` quando `error` for um obj
 
 | HTTP | Código | `details` | Quando | O que fazer |
 |---|---|---|---|---|
-| `403` | `ACCOUNT_NOT_ACTIVATED` | `reason`, `blockedAction` | `reason` = `FIRST_SUBSCRIPTION_REQUIRED`: a organização ainda não assinou um plano e tentou enviar. | Assine um plano em [Faturamento](https://app.ararahq.com/dashboard/faturamento). |
+| `403` | `ACCOUNT_NOT_ACTIVATED` | `reason`, `blockedAction` | `reason` = `FIRST_SUBSCRIPTION_REQUIRED`: a organização ainda não tem plano ativo e tentou enviar. | Fale com o [time de vendas](https://ararahq.com/contato#vendas): o plano é ativado junto com o contrato. |
 | `403` | `ACCOUNT_NOT_ACTIVATED` | `currentStatus` | O usuário está suspenso, rejeitado ou revogado. | Fale com o suporte. |
 | `403` | `PLAN_FEATURE_LOCKED` | `feature`, `currentPlan`, `upgradeTo` | Funcionalidade fora do plano. | Mude para o plano em `upgradeTo`. |
 | `403` | `PLAN_LIMIT_REACHED` | `feature`, `current`, `max`, `currentPlan`, `upgradeTo` | Teto do plano (mensagens no mês, templates, automações). | Mude de plano ou espere a virada do período. |
-| `402` | `PLAN_REQUIRED` | `feature` | Exige assinatura paga. | Assine um plano. |
+| `402` | `PLAN_REQUIRED` | `feature` | Exige plano pago. | Fale com o [time de vendas](https://ararahq.com/contato#vendas). |
 | `402` | `INSUFFICIENT_FUNDS` | `diagnostic` | Saldo insuficiente. | Recarregue a carteira ou ligue a recarga automática. |
 | `403` | `ACCOUNT_BANNED` | vazio | Conta banida. | Fale com o suporte. |
 | `403` | `ORGANIZATION_SUSPENDED` | vazio | Organização suspensa (decisão administrativa ou taxa de falha alta). | Pare os envios e fale com o suporte. |
@@ -91,6 +91,7 @@ Recusas antes do envio, em `POST /v1/messages`, `POST /v1/messages/batch` e camp
 | `409` | `CONFLICT` | vazio | Template não encontrado na organização. | Confira `templateName`. |
 | `409` | `IDEMPOTENCY_CONFLICT` | vazio | `Idempotency-Key` reutilizada com outro telefone ou outras variáveis, só nas rotas de envio por webhook. `POST /v1/messages` não compara o corpo e devolve a mensagem original. | Use uma chave por intenção de envio. |
 | `409` | `PROVIDER_NOT_RESOLVED` | `sender` | O número ainda não está pronto para enviar. | Reconecte em [Números](https://app.ararahq.com/dashboard/numeros). |
+| `409` | `SALES_ONLY` | `salesUrl` | Conta sem plano pago tentou comprar um plano pelo painel ou pela API. A contratação é feita com o time de vendas. | Abra `details.salesUrl` ou fale com o [time de vendas](https://ararahq.com/contato#vendas). |
 | `429` | `SEND_RATE_LIMITED` | `scope`, `limit` | Teto de envio (inclui o limite diário da chave). Traz `Retry-After`. | Espere o `Retry-After` e repita. |
 | `429` | `BATCH_BUSY` | vazio | Há um lote em processamento. Traz `Retry-After`. | Espere o `Retry-After` e repita. |
 | `429` | `MARKETING_FREQUENCY_EXCEEDED` | `receiver`, `limit`, `windowHours` | O contato já recebeu marketing demais na janela. Não traz `Retry-After`. | Não repita. Tire o contato desta campanha. |
@@ -144,7 +145,7 @@ Quando a recusa vem de uma falha reconhecida do provedor, `error.code` é um có
 | `429` | `RECOVERY_RATE_LIMITED` | Excesso de eventos. Traz `Retry-After: 60`. | Espere e repita. |
 | `404` | `RECOVERY_CONFIG_NOT_FOUND` | Sem configuração para o evento. | Configure a recuperação no painel. |
 | `412` | `RECOVERY_TEMPLATE_MISSING` | O template vinculado foi removido. | Vincule outro template. |
-| `402` | `RECOVERY_FREE_CAP_REACHED` | Cota gratuita de recuperação atingida. | Assine um plano. |
+| `402` | `RECOVERY_FREE_CAP_REACHED` | Cota gratuita de recuperação atingida. | Fale com o [time de vendas](https://ararahq.com/contato#vendas). |
 
 ## Quando repetir a chamada
 
