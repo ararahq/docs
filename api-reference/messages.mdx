@@ -50,6 +50,8 @@ Resposta `202 Accepted` (o `cost` do exemplo é ilustrativo):
 
 Depois disso, acompanhe pelo webhook [`message.status_updated`](/webhooks/events). Consultar `GET /v1/messages/{id}` em laço funciona, mas o webhook é o caminho para produção.
 
+`GET /v1/messages/{id}` devolve em `times` os horários da mensagem em UTC, até o segundo: `createdAt` (pedido), `sentAt` (aceite do provedor), `deliveredAt`, `readAt` e `failedAt`. Cada um fica `null` até acontecer.
+
 ## Regras que valem saber
 
 - **Um conteúdo por mensagem.** Mande exatamente um entre `templateName`, `body`, `interactive`, `location` e `reaction`. Zero ou mais de um responde `400 VALIDATION_ERROR`.

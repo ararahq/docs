@@ -118,16 +118,28 @@ Responde "chegou?", "posso falar agora?" e "o template aprovou?". Passe **exatam
 | Parâmetro | Tipo | Descrição |
 |---|---|---|
 | `to` | string | Pessoa (número ou nome). Diz se a janela de 24h está aberta e quantas horas restam. |
-| `messageId` | string | O `id` devolvido pelo `send_whatsapp`. Status de entrega, custo e motivo se falhou. |
+| `messageId` | string | O `id` devolvido pelo `send_whatsapp`. Status de entrega, custo, motivo se falhou e o horário exato, até o segundo, em que a mensagem foi pedida, enviada, entregue, lida ou falhou. |
 | `templateId` | UUID | O `id` devolvido pelo `create_template`. Status de aprovação da Meta (`APPROVED`, `PENDING`, `REJECTED` e afins), com o motivo quando reprovado. |
 
 ```
 posso mandar texto livre pro +5511999998888 agora?
 ```
 
+Com `messageId`, a resposta em texto traz os horários em Brasília, e o campo `times` traz os mesmos horários em UTC (ISO 8601), para o agente calcular intervalos:
+
+```
+a mensagem ara_msg_k9Bf2Xq foi enviada e lida em que horário?
+```
+
+```
+Message ara_msg_k9Bf2Xq: READ. Times: requested 10/12/2026 10:42:20, sent 10/12/2026 10:42:21, delivered 10/12/2026 10:42:23, read 10/12/2026 10:50:05 (Brasília time).
+```
+
+Leitura só aparece se a pessoa deixou a confirmação de leitura ligada no WhatsApp.
+
 ### read_conversation
 
-Lê o **conteúdo** das mensagens trocadas com uma pessoa, direto da timeline: direção (cliente ou você), status, template usado, texto e data de cada uma. É como você separa interesse real de resposta automática antes de responder com `send_whatsapp`.
+Lê o **conteúdo** das mensagens trocadas com uma pessoa, direto da timeline: direção (cliente ou você), status, template usado, texto e, em `times`, o horário de envio, entrega, leitura, falha ou recebimento de cada uma, até o segundo e em UTC. É como você separa interesse real de resposta automática antes de responder com `send_whatsapp`.
 
 | Parâmetro | Tipo | Descrição |
 |---|---|---|

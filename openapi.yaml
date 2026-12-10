@@ -3885,6 +3885,8 @@ components:
           type: string
           nullable: true
           description: Motivo da falha quando `status` é `FAILED`.
+        times:
+          $ref: '#/components/schemas/MessageTimes'
       example:
         id: ara_msg_k9Bf2Xq
         status: PENDING
@@ -3894,6 +3896,50 @@ components:
         body: Oi João, seu pedido 12345 foi confirmado!
         cost: 0.068
         reason: null
+        times:
+          createdAt: '2026-12-10T13:42:20.123Z'
+          sentAt: null
+          deliveredAt: null
+          readAt: null
+          failedAt: null
+          receivedAt: null
+
+    MessageTimes:
+      type: object
+      description: |
+        Horários da mensagem em ISO 8601, sempre em UTC (Brasília é UTC-3), com precisão de segundo
+        ou mais. Cada campo fica `null` enquanto o fato não aconteceu.
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Quando a Arara recebeu o pedido de envio.
+        sentAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Quando o provedor aceitou a mensagem. Fica `null` em mensagem `FAILED`; aí vale `failedAt`.
+        deliveredAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Quando chegou o recibo de entrega no aparelho.
+        readAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Quando chegou o recibo de leitura. Não vem se a pessoa desligou a confirmação de leitura.
+        failedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Quando a mensagem falhou. O motivo está em `reason`.
+        receivedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Só em mensagem recebida do cliente. Hora em que ela foi enviada pelo cliente, segundo o WhatsApp.
 
     InteractivePayload:
       type: object
@@ -5104,6 +5150,8 @@ components:
                 type: string
                 nullable: true
               createdAt: { type: string }
+              times:
+                $ref: '#/components/schemas/MessageTimes'
 
     LgpdExport:
       type: object
