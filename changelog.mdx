@@ -13,6 +13,9 @@ Histórico de mudanças significativas. Adotamos [SemVer](https://semver.org/lan
 
 ## Dezembro 2026
 
+### API e MCP
+- **Horários da mensagem até o segundo**: `GET /v1/messages/{id}` e `GET /v1/contacts/{phone}/messages` devolvem `times`, com pedido, envio, entrega, leitura, falha e recebimento em ISO 8601 UTC. No MCP 6.2.0, `check_status` mostra esses horários em Brasília e `read_conversation` traz os de cada mensagem.
+
 ### Contratação
 - **Contratação só com o time de vendas**, por diagnóstico, demonstração e proposta. O painel deixa de vender plano, e a API responde `409 SALES_ONLY` (com `details.salesUrl`) quando uma conta sem plano pago tenta comprar. O plano da conta é ativado junto com o contrato. Quem já assinava mantém as condições contratadas.
 
