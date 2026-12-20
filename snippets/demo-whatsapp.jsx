@@ -28,7 +28,19 @@ export const DemoWhatsApp = () => {
 
   const digitos = soDigitos(telefone);
   const telefoneOk = digitos.length === DIGITOS_CELULAR && digitos[2] === '9';
-  const pronto = nome.trim().length >= 2 && telefoneOk && aceite && envio.estado !== 'enviando';
+  const enviando = envio.estado === 'enviando';
+  const pendencia = () => {
+    if (nome.trim().length < 2) return 'Informe seu nome com pelo menos duas letras.';
+    if (digitos.length < DIGITOS_CELULAR) return 'Digite o DDD e os nove dígitos do celular.';
+    if (!telefoneOk) return 'Depois do DDD, o celular começa com 9.';
+    if (!aceite) return 'Marque a autorização para receber a demonstração.';
+    return '';
+  };
+  const falta = pendencia();
+  const pronto = !falta && !enviando;
+  const limparErro = () => {
+    if (envio.estado !== 'parado') setEnvio({ estado: 'parado', mensagem: '' });
+  };
 
   const mensagemDe = (corpo) =>
     corpo && typeof corpo === 'object' && corpo.error && typeof corpo.error.message === 'string'
@@ -65,27 +77,22 @@ export const DemoWhatsApp = () => {
     }
   };
 
-  const campo =
-    'w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-3 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400';
-  const rotulo = 'mb-1 block text-sm font-medium text-gray-900 dark:text-gray-100';
-
   if (envio.estado === 'enviado') {
     return (
-      <div role="status" className="not-prose my-6 rounded-xl border border-gray-200 dark:border-gray-800 p-5">
-        <p className="text-base font-semibold text-gray-900 dark:text-gray-100">Enviado. Olhe o seu WhatsApp.</p>
+      <div role="status" className="not-prose arara-demo">
+        <p className="text-base font-semibold text-gray-900 dark:text-gray-100">Demonstração solicitada.</p>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-          A mensagem chega em alguns segundos, pelo número de demonstração da Arara. Abaixo está a chamada que acabou
-          de rodar.
+          Confira seu WhatsApp. A mensagem vem do número de demonstração da Arara.
         </p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={enviar} className="not-prose my-6 rounded-xl border border-gray-200 dark:border-gray-800 p-5">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={enviar} aria-label="Demonstração de WhatsApp" aria-busy={enviando} className="not-prose arara-demo">
+      <div className="arara-demo__campos">
         <div>
-          <label htmlFor="demo-nome" className={rotulo}>
+          <label htmlFor="demo-nome">
             Seu nome
           </label>
           <input
@@ -93,16 +100,18 @@ export const DemoWhatsApp = () => {
             name="nome"
             type="text"
             autoComplete="given-name"
+            aria-describedby="demo-ajuda"
+            minLength={2}
             maxLength={60}
             value={nome}
-            onChange={(evento) => setNome(evento.target.value)}
-            className={campo}
+            onChange={(evento) => { limparErro(); setNome(evento.target.value); }}
+            disabled={enviando}
             required
           />
         </div>
         <div>
-          <label htmlFor="demo-telefone" className={rotulo}>
-            Seu WhatsApp, com DDD
+          <label htmlFor="demo-telefone">
+            Seu WhatsApp com DDD
           </label>
           <input
             id="demo-telefone"
@@ -110,23 +119,25 @@ export const DemoWhatsApp = () => {
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
+            aria-describedby="demo-ajuda"
+            aria-invalid={digitos.length === DIGITOS_CELULAR && !telefoneOk}
             placeholder="(11) 99999-9999"
             value={mascara(digitos)}
-            onChange={(evento) => setTelefone(evento.target.value)}
-            className={campo}
+            onChange={(evento) => { limparErro(); setTelefone(evento.target.value); }}
+            disabled={enviando}
             required
           />
         </div>
       </div>
 
-      <label className="mt-4 flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+      <label className="arara-demo__aceite">
         <input
           id="demo-aceite"
           name="aceite"
           type="checkbox"
           checked={aceite}
-          onChange={(evento) => setAceite(evento.target.checked)}
-          className="mt-0.5"
+          onChange={(evento) => { limparErro(); setAceite(evento.target.checked); }}
+          disabled={enviando}
           required
         />
         <span>Autorizo a Arara a enviar esta demonstração para este número.</span>
@@ -135,19 +146,23 @@ export const DemoWhatsApp = () => {
       <button
         type="submit"
         disabled={!pronto}
-        className="mt-4 rounded-lg bg-primary dark:bg-primary-light px-4 py-2 text-sm font-semibold text-white dark:text-gray-950 disabled:opacity-50"
+        aria-describedby="demo-ajuda"
+        className="arara-acao"
       >
-        {envio.estado === 'enviando' ? 'Enviando...' : 'Receber no meu WhatsApp'}
+        {enviando ? 'Enviando…' : 'Receber no meu WhatsApp'}
       </button>
+      <p id="demo-ajuda" role="status" aria-atomic="true">
+        {enviando ? 'Aguardando a resposta da Arara.' : falta || 'Uma demonstração por número por dia.'}
+      </p>
 
       {envio.estado === 'invalido' || envio.estado === 'limite' ? (
-        <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="arara-demo__erro">
           {envio.mensagem}
         </p>
       ) : null}
 
       {envio.estado === 'erro' ? (
-        <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="arara-demo__erro">
           Não foi possível enviar daqui agora.{' '}
           <a href={PAGINA_DEMO} target="_blank" rel="noopener noreferrer" className="underline">
             Abra a demonstração em outra aba
@@ -155,10 +170,6 @@ export const DemoWhatsApp = () => {
           .
         </p>
       ) : null}
-
-      <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
-        Uma demonstração por número por dia.
-      </p>
     </form>
   );
 };

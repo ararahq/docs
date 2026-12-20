@@ -291,7 +291,7 @@ Um interceptor OkHttp retenta até `maxRetries` vezes em falha de rede, 429 e qu
 
 `POST` e `PATCH` só são retentados quando levam `Idempotency-Key`. `getMessages().send`, `sendBatch` e `getCampaigns().create` sempre mandam, e a mesma chave vale em todas as tentativas, então timeout ou 5xx não vira envio duplicado. Passe a sua como segundo argumento (`send(request, "pedido-12345-confirmacao")`) para que uma repetição do seu próprio código também seja segura. Sem argumento, o SDK usa um UUID v4 novo por chamada.
 
-## ## Webhooks
+## Webhooks
 
 O SDK não tem helper de webhook. Valide a assinatura antes de processar, com o corpo cru da requisição (bytes exatamente como chegaram). A string assinada é `"{X-Arara-Timestamp}.{corpo cru}"`:
 

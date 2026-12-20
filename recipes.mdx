@@ -5,45 +5,29 @@ description: 'Guias passo a passo, com código completo, para os casos comuns de
 keywords: ['receitas', 'cookbooks', 'casos de uso', 'exemplos', 'carrinho abandonado', 'otp', 'black friday']
 ---
 
-## Receitas
+Se ainda não fez um envio, [comece com uma mensagem no seu WhatsApp](/quickstart). Para integrar um sistema, vá direto a [Laravel](/integracoes/laravel), [Next.js](/integracoes/nextjs) ou [Shopify](/integracoes/shopify).
 
-<CardGroup cols={2}>
-  <Card title="Login com código (OTP)" icon="key" href="/recipes/otp-login">
-    Gerar, enviar e validar um código de login de 6 dígitos.
-  </Card>
-  <Card title="Confirmação de pedido" icon="receipt" href="/recipes/order-confirmation">
-    Avisar o cliente quando o pedido é confirmado, enviado ou entregue.
-  </Card>
-  <Card title="Carrinho abandonado" icon="cart-shopping" href="/recipes/abandoned-cart">
-    Sequência de mensagens que para quando o cliente compra.
-  </Card>
-  <Card title="Campanha Black Friday" icon="bullhorn" href="/recipes/black-friday">
-    Campanha agendada com A/B test e estimativa de custo.
-  </Card>
-  <Card title="Atendimento com vários atendentes" icon="users" href="/recipes/inbox-support">
-    Brain responde primeiro e passa para o time.
-  </Card>
-  <Card title="Várias organizações (agência)" icon="building" href="/recipes/multi-org">
-    Uma organização e uma chave de API por cliente.
-  </Card>
-</CardGroup>
+<span id="receitas" />
+
+## Login e atendimento
+
+<div role="navigation" aria-label="Login e atendimento" className="not-prose arara-rotas">
+  <a href="/recipes/otp-login">Validar um código de login<span>OTP de seis dígitos</span></a>
+  <a href="/recipes/inbox-support">Transferir para um atendente<span>Depois da resposta do Brain</span></a>
+  <a href="/recipes/multi-org">Separar contas da agência<span>Uma chave por cliente</span></a>
+</div>
+
+## Pedidos e campanhas
+
+<div role="navigation" aria-label="Pedidos e campanhas" className="not-prose arara-rotas">
+  <a href="/recipes/order-confirmation">Atualizar o cliente<span>Confirmação e entrega do pedido</span></a>
+  <a href="/recipes/abandoned-cart">Recuperar um carrinho<span>Parar os avisos após a compra</span></a>
+  <a href="/recipes/black-friday">Agendar a Black Friday<span>Teste A/B e estimativa de custo</span></a>
+</div>
 
 ## Guias de recurso
 
-<CardGroup cols={2}>
-  <Card title="Formulários" icon="list-check" href="/flows">
-    Colete dados dentro da conversa.
-  </Card>
-  <Card title="Cobranças" icon="money-bill" href="/cobrancas">
-    Cobre pelo WhatsApp.
-  </Card>
-  <Card title="Recuperação de receita" icon="rotate-right" href="/recovery">
-    Transforme eventos da loja ou do gateway em mensagens.
-  </Card>
-  <Card title="Campanhas de marketing" icon="bullhorn" href="/marketing">
-    Envie para a sua base com consentimento.
-  </Card>
-  <Card title="Smart Links" icon="link" href="/smart-links">
-    Link curto com contagem de cliques.
-  </Card>
-</CardGroup>
+- **Vendas.** Crie um [formulário](/flows) na conversa ou envie uma [cobrança](/cobrancas).
+- **Recuperação.** Transforme [eventos da loja em mensagens](/recovery).
+- **Marketing.** Prepare [campanhas com consentimento](/marketing) e acompanhe os cliques com [Smart Links](/smart-links).
+- **Automação.** Escolha entre [resposta do cliente](/automacoes-com-resposta), [webhook](/automacoes-webhook) e [API](/automacoes-api).
