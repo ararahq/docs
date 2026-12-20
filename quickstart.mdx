@@ -6,15 +6,19 @@ keywords: ['quickstart', 'primeira mensagem', 'getting started', 'whatsapp', 'ch
 
 import { DemoWhatsApp } from '/snippets/demo-whatsapp.jsx';
 
-Ao fim desta página você terá enviado uma mensagem de WhatsApp pela API e consultado o status dela.
+<div role="navigation" className="arara-atalhos" aria-label="Para quem já tem conta">
+  <a href="#antes-de-começar">Requisitos</a>
+  <a href="#passo-a-passo">Ver o código</a>
+</div>
 
 ## Veja chegar no seu WhatsApp
 
-Antes de configurar qualquer coisa, receba uma mensagem enviada pela API. Ela sai do número de demonstração da Arara e não exige conta.
+Receba o exemplo sem criar conta. Use seu próprio celular brasileiro com DDD.
 
 <DemoWhatsApp />
 
-A demonstração roda esta chamada, a mesma que você vai fazer com a sua chave. É um template de carrinho abandonado com [cobrança](/cobrancas):
+<Accordion title="Ver o exemplo de carrinho abandonado em cURL">
+  O exemplo usa um template com [cobrança](/cobrancas). Executar o comando com sua chave faz uma solicitação real de envio.
 
 ```bash
 curl -X POST https://api.ararahq.com/v1/messages \
@@ -38,7 +42,7 @@ curl -X POST https://api.ararahq.com/v1/messages \
   }'
 ```
 
-Para enviar do seu número, com os seus templates, siga os passos abaixo.
+</Accordion>
 
 ## Antes de começar
 
@@ -46,7 +50,7 @@ Todo envio pela API é real e sai do seu número. Para o primeiro envio a sua or
 
 1. **Plano ativo.** A contratação é feita com o [time de vendas](https://ararahq.com/contato#vendas), por proposta, e o plano da sua conta é ativado junto com o contrato. Sem plano ativo a API recusa o envio com `403 ACCOUNT_NOT_ACTIVATED`. Veja como a cobrança funciona em [Preços](/concepts/pricing).
 2. **Número conectado.** Conecte em [Números](https://app.ararahq.com/dashboard/numeros). Veja [Números](/numbers).
-3. **Um template aprovado pela Meta.** Crie em [Templates](https://app.ararahq.com/dashboard/templates). Veja [Templates](/concepts/templates).
+3. **Template aprovado.** [Crie um template no painel](https://app.ararahq.com/dashboard/templates) e confira as [regras de aprovação da Meta](/concepts/templates).
 4. **Saldo na carteira.** Recarregue em [Faturamento](https://app.ararahq.com/dashboard/faturamento). Veja [Carteira](/concepts/pricing#carteira).
 
 Criar a conta e gerar a chave de API não exige plano. Você pode conectar o número e criar o template antes de o contrato começar.
@@ -165,7 +169,7 @@ Criar a conta e gerar a chave de API não exige plano. Você pode conectar o nú
 
     `status` começa em `PENDING` e passa por `SENT`, `DELIVERED` e `READ`, ou termina em `FAILED` com o motivo em `reason`. Na API o status vem em maiúsculas. No webhook vem em minúsculas (`sent`, `delivered`, `read`, `failed`).
 
-    Guarde o `id`. Você usa ele no próximo passo.
+    Guarde o `id` para consultar a entrega. Uma mensagem aceita ainda pode falhar.
   </Step>
 
   <Step title="Consulte o status">
@@ -176,13 +180,17 @@ Criar a conta e gerar a chave de API não exige plano. Você pode conectar o nú
       -H "Authorization: Bearer $ARARA_API_KEY"
     ```
 
-    A resposta tem o mesmo formato do passo anterior, com o `status` atual.
+    Confira o `status` na resposta. `DELIVERED` confirma a entrega. Se receber `FAILED`, consulte o campo `reason` no [guia de falhas de entrega](/erros-de-envio).
 
     Em produção, não consulte em loop. Receba cada mudança de status por [webhook](/webhooks).
   </Step>
 </Steps>
 
 ## Deu erro?
+
+Se a API aceitou o envio com `202` e a mensagem não chegou, veja [falhas de entrega](/erros-de-envio).
+
+<Accordion title="A API recusou a chamada? Consulte os códigos HTTP">
 
 | Resposta | O que aconteceu | O que fazer |
 |---|---|---|
@@ -196,21 +204,11 @@ Criar a conta e gerar a chave de API não exige plano. Você pode conectar o nú
 | `422 INVALID_RECIPIENT` | O telefone não é válido. | Use o formato `+5511999999999`, com código do país e DDD. |
 | `402 INSUFFICIENT_FUNDS` | A carteira não tem saldo para a mensagem. | Recarregue em [Faturamento](https://app.ararahq.com/dashboard/faturamento). |
 
-A resposta foi `202` mas a mensagem não chegou? Veja [Erros de envio](/erros-de-envio). A lista completa de recusas está em [Erros](/erros).
+A lista completa está em [Erros da API](/erros).
+</Accordion>
 
 ## Próximos passos
 
-<CardGroup cols={2}>
-  <Card title="Webhooks" icon="bell" href="/webhooks">
-    Receba status de entrega e mensagens dos clientes.
-  </Card>
-  <Card title="Templates" icon="file-lines" href="/concepts/templates">
-    Categorias, aprovação e variáveis.
-  </Card>
-  <Card title="SDKs" icon="cube" href="/sdks">
-    Bibliotecas oficiais, incluindo Java e Go.
-  </Card>
-  <Card title="Convenções da API" icon="code" href="/api-reference/introduction">
-    Idempotência, paginação e rate limit.
-  </Card>
-</CardGroup>
+[Configure um webhook](/webhooks) para acompanhar entregas e respostas sem repetir a consulta.
+
+Para implementar o fluxo na sua aplicação, escolha um [exemplo com código](/recipes) ou um [SDK](/sdks). Consulte também [aprovação de templates](/concepts/templates) e [convenções da API](/api-reference/introduction).

@@ -5,7 +5,15 @@ description: 'O que vale para todos os endpoints: base URL, autenticação, tele
 keywords: ['api reference', 'base url', 'autenticação', 'paginação', 'idempotência', 'rate limit']
 ---
 
-A API da Arara é REST, com JSON na entrada e na saída. Esta página declara as convenções uma única vez. Para os campos de cada rota, veja a referência de cada endpoint no menu ao lado.
+A API REST da Arara recebe e devolve JSON. Para ver um ciclo completo, [envie uma mensagem e confira a entrega](/quickstart#passo-a-passo).
+
+<div role="navigation" aria-label="Referência rápida" className="not-prose arara-rotas">
+  <a href="#autenticação">Autenticar uma chamada<span>Chave de API</span></a>
+  <a href="#telefone">Formatar o telefone<span>DDI e número</span></a>
+  <a href="#o-que-a-chave-de-api-alcança">Escolher uma rota<span>Endpoints por recurso</span></a>
+  <a href="#formato-de-resposta">Ler a resposta<span>Objetos, listas e erros</span></a>
+  <a href="#status-http">Conferir o resultado<span>Códigos HTTP</span></a>
+</div>
 
 Se você ainda está desenhando a integração, [como ligar o WhatsApp ao CRM, ao ERP ou à loja virtual](https://ararahq.com/perguntas/ligar-o-whatsapp-ao-sistema-da-empresa), em ararahq.com, mostra o caminho antes dos endpoints.
 
@@ -48,7 +56,7 @@ No envio de mensagem a API também aceita `5511999999999` e `whatsapp:+551199999
 | Identidade da chave | `GET /auth/me`, `GET /auth/me/organizations` | [Identidade](/api-reference/auth) |
 | Formulários | `/v1/flows` | [Formulários](/flows) |
 | Automações | `/v1/automations` | [Automações pela API](/automacoes-api) |
-| Smart links, números, carteira, preços, perfil comercial, recuperação | `/v1/smart-links/whatsapp`, `/v1/organizations/me/numbers`, `/dashboard/wallet/balance`, `/v1/pricing/current`, `/v1/recovery/*` | Referência no menu ao lado |
+| Smart links, números, carteira, preços, perfil comercial, recuperação | `/v1/smart-links/whatsapp`, `/v1/organizations/me/numbers`, `/dashboard/wallet/balance`, `/v1/pricing/current`, `/v1/recovery/*` | [Smart Links](/smart-links), [números](/numbers), [preços e carteira](/concepts/pricing), [recuperação](/recovery) |
 
 Gestão de chaves, pagamentos e perfil pessoal são operações do painel e não aceitam chave de API.
 

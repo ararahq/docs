@@ -20,3 +20,169 @@ a[href="/"] img,
   width: auto;
   object-fit: contain;
 }
+
+/* O mesmo contraste na navegação, nos índices e na demonstração. */
+:root {
+  --arara-acao: var(--arara-brand-600);
+  --arara-ativo: #205f6a;
+  --arara-sobre-acao: #fff;
+  --arara-tinta: #192d31;
+  --arara-apoio: #4c6064;
+  --arara-linha: #dce5e6;
+  --arara-campo: #788b8f;
+  --arara-erro: #af2f32;
+  --arara-alvo: 2.75rem;
+  --arara-raio: .625rem;
+}
+.dark {
+  --arara-acao: var(--arara-brand-300-dark);
+  --arara-ativo: #86d3db;
+  --arara-sobre-acao: #102a30;
+  --arara-tinta: #ebf2f3;
+  --arara-apoio: #b0c2c5;
+  --arara-linha: #354449;
+  --arara-campo: #83999d;
+  --arara-erro: #ffabab;
+}
+
+/* Leitura e navegação em todas as páginas da documentação. */
+#content-area { -webkit-font-smoothing: antialiased; }
+#header .eyebrow { display: none; }
+#page-title, #content :is(h2, h3) { text-wrap: balance; letter-spacing: -.025em; }
+#header p, #content :is(p, li) { text-wrap: pretty; }
+#header p { line-height: 1.55; }
+#content:has(> .arara-atalhos:first-child) { margin-top: 1rem; }
+#footer a { color: var(--arara-apoio); }
+#footer a:hover { color: var(--arara-acao); }
+#footer a.text-sm { max-width: none; text-wrap: pretty; overflow-wrap: anywhere; }
+#content .code-group [role="tab"] { min-block-size: 2.5rem; min-inline-size: 2.5rem; }
+#content .code-group [role="tab"][aria-selected="false"] > div { color: var(--arara-apoio); }
+#content .code-group [role="tab"]:is(:hover, :focus-visible) > div { color: var(--arara-acao); }
+#content .code-group [role="tab"]:focus-visible { outline-offset: -2px; }
+#content :is(table, input[type="tel"]) { font-variant-numeric: tabular-nums; }
+#content ::selection { background: color-mix(in srgb, var(--arara-acao) 22%, transparent); }
+#content :is(a, summary) { text-underline-offset: .19em; }
+#content :is(h2, h3) { scroll-margin-top: 9rem; }
+:is(#content, #navbar, #sidebar, #mobile-nav, #table-of-contents, footer)
+  :is(a, button, input, summary):focus-visible {
+  outline: 2px solid var(--arara-acao);
+  outline-offset: 2px;
+}
+#navbar :is(a, button), :is(#sidebar, #mobile-nav) .sidebar-group :is(a, button) {
+  min-height: 2.5rem;
+}
+#navbar :is(button, .nav-tabs a) { min-width: 2.5rem; }
+#navbar .nav-tabs a { justify-content: center; }
+@media (max-width: 1023px), (pointer: coarse) {
+  #navbar :is(a, button), #mobile-nav :is(a, button), #sidebar .sidebar-group :is(a, button),
+  #content summary, footer a {
+    min-height: var(--arara-alvo);
+    min-width: var(--arara-alvo);
+  }
+  #content .code-group [role="tab"] { min-block-size: var(--arara-alvo); min-inline-size: var(--arara-alvo); }
+  #header p { font-size: 1rem; line-height: 1.5; }
+  footer a { display: inline-flex; align-items: center; }
+}
+
+/* Nos índices, a linha inteira segue o link. */
+#content .arara-rotas { display: grid; margin-block: 1rem 1.5rem; }
+#content .arara-rotas a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .125rem 1rem;
+  padding-block: .875rem;
+  min-height: var(--arara-alvo);
+  border-bottom: 1px solid var(--arara-linha);
+  color: var(--arara-tinta);
+  font-size: 1rem;
+  font-weight: 550;
+  line-height: 1.5;
+  text-decoration: none;
+}
+.arara-rotas a span { color: var(--arara-apoio); font-size: .9375rem; font-weight: 400; }
+#content .arara-rotas a:is(:hover, :focus-visible) { color: var(--arara-acao); border-color: currentColor; }
+#content .arara-atalhos { display: flex; gap: .25rem 1.25rem; flex-wrap: wrap; }
+#content .arara-atalhos a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--arara-alvo);
+  font-size: .9375rem;
+}
+@media (max-width: 35rem) {
+  #content .arara-rotas a { flex-direction: column; align-items: flex-start; padding-block: .625rem; }
+}
+
+/* Ação principal. Mantém o rótulo e os requisitos no mesmo campo de visão. */
+.arara-inicio { display: grid; justify-items: start; gap: .625rem; }
+#content .arara-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--arara-alvo);
+  padding: .6875rem 1rem;
+  border-radius: var(--arara-raio);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--arara-sobre-acao);
+  background: var(--arara-acao);
+  text-decoration: none;
+}
+#content .arara-acao:disabled {
+  color: var(--arara-apoio);
+  background: var(--arara-linha);
+  cursor: not-allowed;
+}
+#content .arara-acao:not(:disabled):hover { background: var(--arara-ativo); }
+#content .arara-acao:not(:disabled):active { transform: scale(.98); }
+.arara-inicio p, .arara-demo p { margin: 0; font-size: .9375rem; line-height: 1.5; color: var(--arara-apoio); }
+
+/* Demonstração. */
+.arara-demo {
+  display: grid;
+  gap: .75rem;
+  margin-block: 1.25rem;
+  color: var(--arara-tinta);
+}
+.arara-demo__campos { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.arara-demo__campos label { display: block; margin-bottom: .375rem; font-weight: 550; font-size: .9375rem; }
+.arara-demo__campos input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--arara-alvo);
+  padding: .625rem .75rem;
+  border: 1px solid var(--arara-campo);
+  border-radius: var(--arara-raio);
+  background: transparent;
+  font-size: 1rem;
+  line-height: 1.5;
+  caret-color: var(--arara-acao);
+}
+.arara-demo__campos input::placeholder { color: var(--arara-apoio); opacity: 1; }
+.arara-demo__campos input[aria-invalid="true"] { border-color: var(--arara-erro); }
+.arara-demo__aceite {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  min-height: var(--arara-alvo);
+  cursor: pointer;
+  font-size: .9375rem;
+  line-height: 1.45;
+}
+.arara-demo__aceite input { width: 1.125rem; height: 1.125rem; accent-color: var(--arara-acao); flex: none; }
+.arara-demo .arara-acao { justify-self: start; }
+.arara-demo .arara-demo__erro { color: var(--arara-erro); }
+.arara-demo #demo-ajuda { font-size: .875rem; }
+@media (max-width: 35rem) {
+  .arara-demo__campos { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .arara-inicio .arara-acao, .arara-demo .arara-acao { width: 100%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arara-acao { transition: transform 120ms ease-out, background-color 120ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #content .arara-acao:not(:disabled):active { transform: none; background-color: var(--arara-ativo); }
+}

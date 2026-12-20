@@ -5,9 +5,25 @@ description: 'Envie e receba mensagens de WhatsApp pela API oficial com a Arara:
 keywords: ['whatsapp api', 'arara', 'whatsapp business', 'brasil', 'campanhas whatsapp', 'business api']
 ---
 
-Com a Arara você envia e recebe mensagens de WhatsApp pela API, com SDKs, CLI e MCP.
+<div className="not-prose arara-inicio">
+  <a className="arara-acao" href="/quickstart">Enviar a primeira mensagem</a>
+  <p>Receba um exemplo sem criar conta ou use sua própria chave de API.</p>
+</div>
+
+## Escolha por onde começar
+
+<div role="navigation" aria-label="Caminhos de integração" className="not-prose arara-rotas">
+  <a href="/concepts/whatsapp">Configurar o WhatsApp<span>Números e templates</span></a>
+  <a href="/api-reference/introduction">Consultar a API<span>Chaves, rotas e respostas</span></a>
+  <a href="/sdks">Escolher um SDK<span>Seis linguagens</span></a>
+  <a href="/webhooks">Receber respostas<span>Webhooks</span></a>
+  <a href="/mcp-server">Conectar um agente<span>MCP</span></a>
+</div>
+
+A mensagem não chegou? Veja como resolver uma [recusa da API](/erros) ou uma [falha de entrega](/erros-de-envio).
 
 ## Envie uma mensagem
+<Accordion title="Ver comando em cURL para um envio real">
 
 Com plano ativo, número conectado, um template aprovado e saldo na carteira, o envio é uma chamada. Troque `+5511999999999` pelo seu número de WhatsApp e `pedido_confirmado` pelo nome do seu template:
 
@@ -22,55 +38,18 @@ curl -X POST https://api.ararahq.com/v1/messages \
   }'
 ```
 
-[Envie sua primeira mensagem](/quickstart): o que você precisa antes, a chave de API e o passo a passo completo.
-
-## Escolha por onde começar
-
-<CardGroup cols={2}>
-  <Card title="Envie sua primeira mensagem" icon="rocket" href="/quickstart">
-    Da chave de API à primeira mensagem entregue.
-  </Card>
-  <Card title="Como o WhatsApp funciona" icon="lightbulb" href="/concepts/whatsapp">
-    Janela de 24h, templates e qualidade do número.
-  </Card>
-  <Card title="Referência da API" icon="code" href="/api-reference/introduction">
-    Autenticação, endpoints, campos e erros.
-  </Card>
-  <Card title="Webhooks" icon="webhook" href="/webhooks">
-    Receba status de entrega e mensagens dos clientes.
-  </Card>
-  <Card title="SDKs" icon="cube" href="/sdks">
-    Bibliotecas oficiais para a sua linguagem.
-  </Card>
-  <Card title="MCP para agentes de IA" icon="robot" href="/mcp-server">
-    Conecte Claude, Cursor e outros agentes à sua conta.
-  </Card>
-</CardGroup>
+  A resposta `202 Accepted` indica que a mensagem entrou na fila. Use o `id` para [consultar o status](/api-reference/messages).
+</Accordion>
 
 ## O que você pode construir
 
-<CardGroup cols={3}>
-  <Card title="OTP de login" icon="key" href="/recipes/otp-login">
-    Código de verificação por WhatsApp.
-  </Card>
-  <Card title="Confirmação de pedido" icon="bag-shopping" href="/recipes/order-confirmation">
-    Avise o cliente a cada etapa do pedido.
-  </Card>
-  <Card title="Carrinho abandonado" icon="cart-shopping" href="/recipes/abandoned-cart">
-    Recupere vendas com uma mensagem no momento certo.
-  </Card>
-  <Card title="Campanhas" icon="bullhorn" href="/api-reference/campaigns">
-    Envie para uma lista de contatos e acompanhe o resultado.
-  </Card>
-  <Card title="Formulários" icon="clipboard-list" href="/flows">
-    Colete respostas dentro do WhatsApp.
-  </Card>
-  <Card title="Cobranças" icon="receipt" href="/cobrancas">
-    Envie e acompanhe cobranças pelo WhatsApp.
-  </Card>
-</CardGroup>
+Os [guias com código](/recipes) mostram como implementar [login por código](/recipes/otp-login), [confirmação de pedido](/recipes/order-confirmation) e [recuperação de carrinho](/recipes/abandoned-cart).
 
-## Mais
+Para vender pelo WhatsApp, consulte [campanhas](/api-reference/campaigns), [formulários](/flows) e [cobranças](/cobrancas).
+
+<span id="mais" />
+
+## Migração e preços
 
 Vindo de outra plataforma? Veja o guia de migração de [Twilio](/migrate/twilio), [Z-API](/migrate/z-api), [Baileys](/migrate/baileys) ou [Take Blip](/migrate/take-blip).
 
