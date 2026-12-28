@@ -217,7 +217,6 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 
 - `POST /v1/campaigns` — `{ "name", "templateName", "contacts": [{ "to": "+55...", "variables": [] }], "sender?" }` com header `Idempotency-Key` obrigatório — 200 `{ id, name, status, totalMessages, totalCost, scheduledAt }`, expande assíncrono. Sem o header a resposta hoje é `500 INTERNAL_SERVER_ERROR`, não `400`.
 - `GET /v1/campaigns` · `GET /v1/campaigns/{id}` · `GET /v1/campaigns/estimate` · `POST /v1/campaigns/{id}/cancel`
-- A/B: `POST /v1/campaigns/{id}/ab-test` · `GET /v1/campaigns/{id}/ab-test` · `POST /v1/campaigns/{id}/ab-test/winner`
 
 ## Contatos
 

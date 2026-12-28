@@ -1,10 +1,10 @@
 ---
 title: 'Campanha Black Friday'
-description: 'Monte uma campanha de data sazonal: templates aprovados com antecedência, estimativa de custo, A/B test, agendamento e atendimento das respostas.'
-keywords: ['black friday', 'campanha', 'a/b test', 'bf', 'marketing', 'agendamento']
+description: 'Monte uma campanha de data sazonal: templates aprovados com antecedência, estimativa de custo, agendamento e atendimento das respostas.'
+keywords: ['black friday', 'campanha', 'bf', 'marketing', 'agendamento']
 ---
 
-Ao final, você tem uma campanha agendada para a data, com A/B test entre dois templates, custo estimado antes do envio e o Brain respondendo quem responder.
+Ao final, você tem uma campanha agendada para a data, custo estimado antes do envio e o Brain respondendo quem responder.
 
 Os exemplos usam a API REST direto: os SDKs não têm métodos de campanha.
 
@@ -25,7 +25,7 @@ Os exemplos usam a API REST direto: os SDKs não têm métodos de campanha.
     | Template | Uso |
     |---|---|
     | `bf_aquecimento` | Aviso alguns dias antes |
-    | `bf_lancamento_a` e `bf_lancamento_b` | Variantes A e B do dia principal |
+    | `bf_lancamento` | Mensagem do dia principal |
     | `bf_lembrete` | Reabordagem de quem não comprou |
     | `bf_ultimo_dia` | Último dia da promoção |
 
@@ -49,7 +49,7 @@ Os exemplos usam a API REST direto: os SDKs não têm métodos de campanha.
     Pela contagem de destinatários:
 
     ```bash
-    curl "https://api.ararahq.com/v1/campaigns/estimate?templateName=bf_lancamento_a&count=50000" \
+    curl "https://api.ararahq.com/v1/campaigns/estimate?templateName=bf_lancamento&count=50000" \
       -H "Authorization: Bearer $ARARA_API_KEY"
     ```
 
@@ -59,7 +59,7 @@ Os exemplos usam a API REST direto: os SDKs não têm métodos de campanha.
     curl -X POST https://api.ararahq.com/v1/campaigns/estimate \
       -H "Authorization: Bearer $ARARA_API_KEY" \
       -H "Content-Type: application/json" \
-      -d '{ "templateName": "bf_lancamento_a", "phones": ["+5511999999999"] }'
+      -d '{ "templateName": "bf_lancamento", "phones": ["+5511999999999"] }'
     ```
 
     A resposta traz `templateCategory`, `recipientCount`, `templateCost` (custo Meta total), `araraFee` (taxa Arara total), `unitPrice` (preço médio por mensagem), `totalCost` e, só no `POST`, `markets` (quebra por mercado de destino).
@@ -69,8 +69,8 @@ Os exemplos usam a API REST direto: os SDKs não têm métodos de campanha.
     Envie `bf_aquecimento` alguns dias antes, em uma campanha própria. Quem responder SIM abre a janela de 24h e vira um grupo prioritário para o dia principal. Para identificar as respostas, escute o webhook `message.received` e marque o contato do seu lado ou com etiqueta (`PATCH /v1/contacts/{phone}`).
   </Step>
 
-  <Step title="Crie a campanha principal com A/B test">
-    A/B test e agendamento vão no mesmo pedido. `templateName` é a variante A.
+  <Step title="Crie a campanha principal">
+    Com `scheduledAt`, a campanha fica agendada para o dia.
 
     ```bash
     curl -X POST https://api.ararahq.com/v1/campaigns \
@@ -79,18 +79,10 @@ Os exemplos usam a API REST direto: os SDKs não têm métodos de campanha.
       -H "Content-Type: application/json" \
       -d '{
         "name": "BF principal",
-        "templateName": "bf_lancamento_a",
+        "templateName": "bf_lancamento",
         "contacts": [
           { "to": "+5511999999999", "variables": ["João"] }
         ],
-        "abTest": {
-          "variantBTemplateName": "bf_lancamento_b",
-          "metric": "CLICKED",
-          "samplePct": 20,
-          "splitPct": 50,
-          "decisionWindowMinutes": 240,
-          "autopilot": true
-        },
         "scheduledAt": "2026-11-27T12:00:00Z"
       }'
     ```
@@ -101,28 +93,6 @@ Os exemplos usam a API REST direto: os SDKs não têm métodos de campanha.
     - `contacts[].to` é o telefone. `contacts[].variables` preenche `{{1}}`, `{{2}}`... na ordem.
     - `sender` (opcional) escolhe o número de envio.
     - `scheduledAt` (opcional, ISO 8601) aceita de 5 minutos a 30 dias no futuro. Fora disso a API responde `CAMPAIGN_SCHEDULE_TOO_SOON` ou `CAMPAIGN_SCHEDULE_TOO_FAR`. Sem `scheduledAt`, envia na hora.
-
-    | Campo de `abTest` | Default | Significado |
-    |---|---|---|
-    | `variantBTemplateName` | obrigatório | Template da variante B, da sua organização |
-    | `metric` | `CLICKED` | `DELIVERED`, `READ` ou `CLICKED` |
-    | `samplePct` | `20` | Percentual dos contatos que entra no teste. O restante espera a vencedora. |
-    | `splitPct` | `50` | Divisão entre A e B dentro da amostra (1 a 99) |
-    | `decisionWindowMinutes` | `240` | Prazo máximo para decidir |
-    | `autopilot` | `true` | Envia o restante pela vencedora assim que houver decisão |
-
-    Use `CLICKED` em template com link rastreado e `READ` quando o objetivo é a leitura. `DELIVERED` raramente ajuda: a entrega não depende do texto.
-
-    A vencedora sai quando a diferença entre A e B fica estatisticamente significativa ou quando a janela termina. Com `autopilot: false`, o restante fica retido até você escolher:
-
-    ```bash
-    curl -X POST https://api.ararahq.com/v1/campaigns/{id}/ab-test/winner \
-      -H "Authorization: Bearer $ARARA_API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{ "winner": "A" }'
-    ```
-
-    `GET /v1/campaigns/{id}/ab-test` mostra o estado do teste (`winner`, `decidedReason`, `pValue` e as métricas de cada variante).
   </Step>
 
   <Step title="Acompanhe o envio">
@@ -131,7 +101,7 @@ Os exemplos usam a API REST direto: os SDKs não têm métodos de campanha.
       -H "Authorization: Bearer $ARARA_API_KEY"
     ```
 
-    Campos principais: `status`, `totalMessages`, `sentCount`, `deliveredCount`, `readCount`, `failedCount`, `clickedCount`, `replyCount`, `holdoutCount` (retidos esperando a vencedora), `blockedCount` e `blockReasons` (cada motivo de bloqueio com a quantidade de contatos), `refundCount`, `refundValue`, `totalCost`, `startedAt` e `finishedAt`.
+    Campos principais: `status`, `totalMessages`, `sentCount`, `deliveredCount`, `readCount`, `failedCount`, `clickedCount`, `replyCount`, `blockedCount` e `blockReasons` (cada motivo de bloqueio com a quantidade de contatos), `refundCount`, `refundValue`, `totalCost`, `startedAt` e `finishedAt`.
 
     `GET /v1/campaigns?status=...` lista as campanhas. `POST /v1/campaigns/{id}/cancel` cancela. Ao terminar, a Arara envia o webhook `campaign.completed`.
 
@@ -190,12 +160,6 @@ Os exemplos usam a API REST direto: os SDKs não têm métodos de campanha.
     `exitTriggers.maxMessages` conta o histórico inteiro com o contato, incluindo as mensagens da campanha. Cada passagem para humano gera o webhook `conversation.needs_human`. Modos, gatilhos e pré-requisitos do Brain em [Atendimento com vários atendentes](/recipes/inbox-support).
   </Step>
 </Steps>
-
-## Armadilhas
-
-<Warning>
-  A janela de decisão do A/B test conta a partir da **criação** da campanha, não do envio. Em campanha agendada, some o tempo até o `scheduledAt` ao `decisionWindowMinutes`, senão o teste termina antes de ter métricas.
-</Warning>
 
 ## Próximos passos
 

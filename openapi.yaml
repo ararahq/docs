@@ -69,7 +69,7 @@ tags:
   - name: Templates
     description: Criação, listagem, status de aprovação e métricas de templates.
   - name: Campanhas
-    description: Envio do mesmo template para muitos contatos, com estimativa, agendamento, cancelamento e teste A/B.
+    description: Envio do mesmo template para muitos contatos, com estimativa, agendamento e cancelamento.
   - name: Contatos
     description: Base de contatos da organização e direitos do titular (LGPD).
   - name: Opt-out
@@ -1157,8 +1157,6 @@ paths:
         - `scheduledAt` agenda o envio, entre 5 minutos e 30 dias à frente. A
           campanha nasce `SCHEDULED`, já cobrada. Fora da janela:
           `400 CAMPAIGN_SCHEDULE_TOO_SOON` ou `400 CAMPAIGN_SCHEDULE_TOO_FAR`.
-        - `abTest` cria o teste A/B junto com a campanha. `templateName` é a
-          variante A.
 
         Pré-requisitos: número dedicado conectado (`403 NO_DEDICATED_NUMBER`), saldo
         para o total (`402 INSUFFICIENT_FUNDS`) e cota do plano
@@ -1195,20 +1193,6 @@ paths:
                   scheduledAt: '2027-01-15T12:00:00-03:00'
                   contacts:
                     - {to: '+5511999999999', variables: [João]}
-              testeAB:
-                summary: Com teste A/B
-                value:
-                  name: Reativação
-                  templateName: reativacao_copy_a
-                  contacts:
-                    - {to: '+5511999999999', variables: [João]}
-                  abTest:
-                    variantBTemplateName: reativacao_copy_b
-                    metric: CLICKED
-                    samplePct: 20
-                    splitPct: 50
-                    decisionWindowMinutes: 240
-                    autopilot: true
       responses:
         '200':
           description: Campanha criada (ou existente, se a chave já foi usada)
@@ -1217,7 +1201,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CampaignResponse'
         '400':
-          description: '`VALIDATION_ERROR` (`name`, `templateName` ou `contacts` ausente ou vazio), `CAMPAIGN_SCHEDULE_TOO_SOON` ou `CAMPAIGN_SCHEDULE_TOO_FAR` (`scheduledAt` fora da janela de 5 minutos a 30 dias).'
+          description: '`VALIDATION_ERROR` (`name`, `templateName` ou `contacts` ausente ou vazio), `CAMPAIGN_SCHEDULE_TOO_SOON` ou `CAMPAIGN_SCHEDULE_TOO_FAR` (`scheduledAt` fora da janela de 5 minutos a 30 dias). `INVALID_AB_TEST`: o pedido trouxe `abTest`, e o teste A/B não existe mais.'
           content:
             application/json:
               schema:
@@ -1388,103 +1372,6 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/UnprocessableEntity'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/campaigns/{campaignId}/ab-test:
-    post:
-      tags: [Campanhas]
-      operationId: createCampaignAbTest
-      summary: Adicionar teste A/B
-      description: |
-        Prefira o campo `abTest` no `POST /v1/campaigns`: lá o teste nasce junto com
-        a campanha. Criado depois, parte dos contatos pode já ter sido enviada sem o
-        teste. Nesta rota `variantATemplateName` é obrigatório e o padrão de
-        `autopilot` é `false`. Permissão: `CAMPAIGNS_SEND`.
-      parameters:
-        - $ref: '#/components/parameters/CampaignIdPath'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateAbTestRequest'
-      responses:
-        '201':
-          description: Teste criado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AbTestResponse'
-        '400':
-          description: '`INVALID_AB_TEST` (métrica ou split inválido).'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404':
-          description: Campanha não encontrada (sem corpo).
-        '429': {$ref: '#/components/responses/RateLimited'}
-    get:
-      tags: [Campanhas]
-      operationId: getCampaignAbTest
-      summary: Consultar teste A/B
-      description: |
-        Estado do teste: vencedora, quando e por que foi decidida, e as métricas por
-        variante. Permissão: `READ`.
-      parameters:
-        - $ref: '#/components/parameters/CampaignIdPath'
-      responses:
-        '200':
-          description: Teste A/B
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AbTestResponse'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404':
-          description: Campanha ou teste não encontrado (sem corpo).
-
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/campaigns/{campaignId}/ab-test/winner:
-    post:
-      tags: [Campanhas]
-      operationId: forceCampaignAbTestWinner
-      summary: Definir variante vencedora
-      description: |
-        Define o vencedor (`decidedReason = FORCED_MANUAL`) e libera os contatos
-        que aguardavam o resultado. Permissão: `CAMPAIGNS_SEND`.
-      parameters:
-        - $ref: '#/components/parameters/CampaignIdPath'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ForceWinnerRequest'
-            example:
-              winner: A
-      responses:
-        '200':
-          description: Vencedor aplicado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AbTestResponse'
-        '400':
-          description: '`INVALID_WINNER`.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404':
-          description: Campanha ou teste não encontrado (sem corpo).
-
         '429': {$ref: '#/components/responses/RateLimited'}
 
   # ---------------------- CONTATOS ----------------------
@@ -2971,13 +2858,6 @@ components:
       schema: { type: string, format: uuid }
       description: ID da campanha.
 
-    CampaignIdPath:
-      in: path
-      name: campaignId
-      required: true
-      schema: { type: string, format: uuid }
-      description: ID da campanha.
-
     PhonePath:
       in: path
       name: phone
@@ -4200,7 +4080,7 @@ components:
       description: |
         - `SCHEDULED`: agendada, aguardando o horário.
         - `INGESTING`: processando contatos e enfileirando envios.
-        - `AB_TESTING`: teste A/B em andamento.
+        - `AB_TESTING`: só em campanhas antigas.
         - `COMPLETED`: todos os contatos processados.
         - `COMPLETED_WITH_ERRORS`: processada, com contatos bloqueados.
         - `FAILED`: falha geral no processamento.
@@ -4215,7 +4095,7 @@ components:
           description: Nome interno da campanha.
         templateName:
           type: string
-          description: Nome ou ID do template aprovado. Com `abTest`, é a variante A.
+          description: Nome ou ID do template aprovado.
         sender:
           type: string
           nullable: true
@@ -4226,8 +4106,6 @@ components:
           items:
             $ref: '#/components/schemas/CampaignContactRequest'
           description: Destinatários, no mínimo 1.
-        abTest:
-          $ref: '#/components/schemas/CampaignAbConfig'
         scheduledAt:
           type: string
           format: date-time
@@ -4247,37 +4125,6 @@ components:
           default: []
           items: { type: string }
           description: Variáveis posicionais do template, em **array** (`["João", "30"]`), não em objeto.
-
-    CampaignAbConfig:
-      type: object
-      required: [variantBTemplateName]
-      properties:
-        variantBTemplateName:
-          type: string
-          description: Template da variante B.
-        metric:
-          type: string
-          enum: [DELIVERED, READ, CLICKED]
-          default: CLICKED
-          description: Métrica que decide a vencedora.
-        samplePct:
-          type: integer
-          default: 20
-          description: Porcentagem dos contatos que entra no teste. O restante espera a vencedora.
-        splitPct:
-          type: integer
-          minimum: 1
-          maximum: 99
-          default: 50
-          description: Divisão entre A e B dentro da amostra, de 1 a 99.
-        decisionWindowMinutes:
-          type: integer
-          default: 240
-          description: Minutos até decidir a vencedora.
-        autopilot:
-          type: boolean
-          default: true
-          description: Envia o restante pela vencedora automaticamente.
 
     CampaignResponse:
       type: object
@@ -4382,7 +4229,7 @@ components:
           description: Conversas originadas pela campanha.
         holdoutCount:
           type: integer
-          description: Contatos aguardando a vencedora do A/B.
+          description: Só em campanhas antigas. Zero nas novas.
         blockedCount:
           type: integer
           description: Contatos bloqueados no envio (opt-out, número inválido, limite de frequência).
@@ -4502,88 +4349,6 @@ components:
         unitPrice: { type: number }
         metaCostUnit: { type: number }
         subtotal: { type: number }
-
-    CreateAbTestRequest:
-      type: object
-      required: [variantATemplateName, variantBTemplateName, metric]
-      properties:
-        variantATemplateName: { type: string }
-        variantBTemplateName: { type: string }
-        metric:
-          type: string
-          enum: [DELIVERED, READ, CLICKED]
-        samplePct:
-          type: integer
-          default: 20
-        splitPct:
-          type: integer
-          minimum: 1
-          maximum: 99
-          default: 50
-        decisionWindowMinutes:
-          type: integer
-          default: 240
-        autopilot:
-          type: boolean
-          default: false
-
-          description: Nesta rota o padrão é `false`.
-
-    ForceWinnerRequest:
-      type: object
-      required: [winner]
-      properties:
-        winner:
-          type: string
-          enum: [A, B]
-
-    AbTestResponse:
-      type: object
-      required: [variantATemplateName, variantBTemplateName, metric, samplePct, splitPct, decisionWindowMinutes, autopilot]
-      properties:
-        id:
-          type: string
-          format: uuid
-          nullable: true
-        campaignId:
-          type: string
-          format: uuid
-          nullable: true
-        variantATemplateName: { type: string }
-        variantBTemplateName: { type: string }
-        metric: { type: string }
-        samplePct: { type: integer }
-        splitPct: { type: integer }
-        decisionWindowMinutes: { type: integer }
-        autopilot: { type: boolean }
-        winner:
-          type: string
-          nullable: true
-          enum: [A, B]
-        decidedAt:
-          type: string
-          format: date-time
-          nullable: true
-        decidedReason:
-          type: string
-          nullable: true
-        pValue:
-          type: number
-          nullable: true
-        relativeLiftPct:
-          type: number
-          nullable: true
-        variantAMetricsJson:
-          type: string
-          nullable: true
-          description: JSON serializado em string.
-        variantBMetricsJson:
-          type: string
-          nullable: true
-        createdAt:
-          type: string
-          format: date-time
-          nullable: true
 
     # ---------- Contacts ----------
     ContactRequest:

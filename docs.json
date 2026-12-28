@@ -198,10 +198,7 @@
                   "GET /v1/campaigns/{id}",
                   "POST /v1/campaigns/{id}/cancel",
                   "GET /v1/campaigns/estimate",
-                  "POST /v1/campaigns/estimate",
-                  "POST /v1/campaigns/{campaignId}/ab-test",
-                  "GET /v1/campaigns/{campaignId}/ab-test",
-                  "POST /v1/campaigns/{campaignId}/ab-test/winner"
+                  "POST /v1/campaigns/estimate"
                 ]
               },
               {

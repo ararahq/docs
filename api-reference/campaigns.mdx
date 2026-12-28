@@ -1,14 +1,14 @@
 ---
 title: 'Campanhas de WhatsApp pela API'
 sidebarTitle: 'Campanhas'
-description: 'Visão geral do recurso de campanhas: o objeto, a criação com cobrança antecipada, agendamento, teste A/B e a lista de endpoints.'
-keywords: ['campaigns', 'campanhas', 'envio em massa', 'agendamento', 'ab test', 'estimativa']
+description: 'Visão geral do recurso de campanhas: o objeto, a criação com cobrança antecipada, agendamento e a lista de endpoints.'
+keywords: ['campaigns', 'campanhas', 'envio em massa', 'agendamento', 'estimativa']
 ---
 
 Uma campanha envia o mesmo template para muitos contatos. A Arara valida template e variáveis, reserva a cota do plano, **debita o custo total da carteira na criação** e processa os envios em segundo plano.
 
 <Note>
-  Para 1 mensagem, use `POST /v1/messages`. Para até 1.000 com o mesmo template, `POST /v1/messages/batch`. Acima disso, agendado ou com teste A/B, use campanha.
+  Para 1 mensagem, use `POST /v1/messages`. Para até 1.000 com o mesmo template, `POST /v1/messages/batch`. Acima disso ou agendado, use campanha.
 </Note>
 
 ## O objeto campanha
@@ -16,7 +16,7 @@ Uma campanha envia o mesmo template para muitos contatos. A Arara valida templat
 | Campo | Descrição |
 |---|---|
 | `id` | UUID da campanha. |
-| `status` | `SCHEDULED`, `INGESTING`, `AB_TESTING`, `COMPLETED`, `COMPLETED_WITH_ERRORS`, `FAILED` ou `CANCELED`. |
+| `status` | `SCHEDULED`, `INGESTING`, `COMPLETED`, `COMPLETED_WITH_ERRORS`, `FAILED` ou `CANCELED`. |
 | `templateName` | Template enviado. |
 | `totalMessages` | Contatos da campanha. |
 | `totalCost` | Valor debitado da carteira, em reais. |
@@ -87,12 +87,6 @@ curl -X POST https://api.ararahq.com/v1/campaigns \
   }'
 ```
 
-### Teste A/B
-
-Mande `abTest` junto com a criação: `templateName` é a variante A e `abTest.variantBTemplateName` é a B. Uma amostra dos contatos (`samplePct`, padrão 20%) recebe as duas variantes, e o restante espera a vencedora pela métrica escolhida (`metric`, padrão `CLICKED`). Enquanto o teste roda, a campanha fica em `AB_TESTING`.
-
-Prefira `abTest` na criação. Adicionado depois por `POST /v1/campaigns/{campaignId}/ab-test`, parte dos contatos pode já ter sido enviada sem o teste. As rotas de teste A/B respondem `404` sem corpo quando a campanha ou o teste não existe.
-
 ## Endpoints
 
 | Método | Caminho | O que faz |
@@ -103,9 +97,6 @@ Prefira `abTest` na criação. Adicionado depois por `POST /v1/campaigns/{campai
 | `POST` | `/v1/campaigns/{id}/cancel` | Cancelar campanha |
 | `GET` | `/v1/campaigns/estimate` | Estimar custo por quantidade |
 | `POST` | `/v1/campaigns/estimate` | Estimar custo por lista de telefones |
-| `POST` | `/v1/campaigns/{campaignId}/ab-test` | Adicionar teste A/B |
-| `GET` | `/v1/campaigns/{campaignId}/ab-test` | Consultar teste A/B |
-| `POST` | `/v1/campaigns/{campaignId}/ab-test/winner` | Definir variante vencedora |
 
 ## Erros mais comuns
 

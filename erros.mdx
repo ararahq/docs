@@ -39,7 +39,7 @@ Trate primeiro pelo status HTTP. Só leia `error.code` quando `error` for um obj
 |---|---|---|
 | Falha de autenticação: `401`, `403` e `503` do filtro de chave de API | JSON padrão do Spring: `{ "timestamp", "status", "error", "path" }`. Aqui `error` é uma string. | Decida pelo status. Veja [Autenticação](/api-reference/authentication#erros-de-autenticação). |
 | `GET /v1/messages/{id}`: `404` e `403` (mensagem de outro usuário) | Vazio. | Confira o `id` e a chave usada. |
-| Alguns `404` de conversas, teste A/B e smart link | Vazio. | Confira o id na URL. |
+| Alguns `404` de conversas e smart link | Vazio. | Confira o id na URL. |
 | Algumas validações de conversas, upload de mídia e histórico | `{ "error": "mensagem" }`, com `error` como string. | Leia a string e corrija a chamada. |
 
 ## Autenticação e permissão
@@ -110,7 +110,7 @@ Quando a recusa vem de uma falha reconhecida do provedor, `error.code` é um có
 | `404` | `NOT_FOUND` | Rota inexistente. | Confira o caminho e o método. |
 | `409` | `CONFLICT` | Em `POST /v1/templates`: nome duplicado na mesma conta WhatsApp Business, ou conteúdo bloqueado pela moderação. | Troque o nome ou revise o conteúdo. |
 | `400` | `INVALID_PHONE` | Telefone inválido em opt-out ou LGPD. | Use `+5511999999999`. |
-| `400` | `INVALID_AB_TEST`, `INVALID_WINNER` | Configuração de A/B inválida. | Leia `message` e corrija. |
+| `400` | `INVALID_AB_TEST` | A campanha veio com `abTest`, e o teste A/B não existe mais. | Tire o campo. |
 | `400` | `INVALID_VERTICAL` | Vertical do perfil comercial fora da lista da Meta. | Use um valor da lista. |
 | `422` | `GUPSHUP_APP_NOT_READY` | Operação de template sem número conectado. | Conecte um número antes. |
 

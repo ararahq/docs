@@ -119,7 +119,7 @@ Para contar cliques numa conversa, crie um link avulso no dashboard, em **Links*
 
 ## Em campanhas
 
-`POST /v1/campaigns` e `POST /v1/messages/batch` aplicam o encurtamento de template (botão `SMART_LINK` e variável) a cada contato. Numa campanha com teste A/B, os cliques nesses links alimentam a métrica `CLICKED`. Ver [Campanhas de marketing](/marketing).
+`POST /v1/campaigns` e `POST /v1/messages/batch` aplicam o encurtamento de template (botão `SMART_LINK` e variável) a cada contato. Os cliques aparecem no `clickedCount` da campanha. Ver [Campanhas de marketing](/marketing).
 
 ## Smart Link de WhatsApp
 
@@ -173,7 +173,7 @@ Smart Link de WhatsApp (`wa.me`) não gera webhook por clique. O evento [`messag
 
 <CardGroup cols={2}>
   <Card title="Campanhas de marketing" icon="bullhorn" href="/marketing">
-    Opt-in, frequência e teste A/B.
+    Opt-in, frequência e segmentação.
   </Card>
   <Card title="Mensagens" icon="message" href="/api-reference/messages">
     Campos de envio de `POST /v1/messages`.
