@@ -1,6 +1,6 @@
 ---
 title: 'Atribuição de conversão'
-description: 'Reporte vendas do seu backend para a Arara e ligue cada conversão à última mensagem enviada ao cliente: alimenta o teste A/B e o valor recuperado.'
+description: 'Reporte vendas do seu backend para a Arara e ligue cada conversão à última mensagem enviada ao cliente: alimenta o teste A/B de campanha.'
 ---
 
 Segundo passo depois dos [Smart Links](/smart-links): o clique já é registrado automaticamente, e para saber se o cliente **comprou** o seu backend reporta a conversão para a Arara, que liga a venda à última mensagem enviada àquele telefone.
@@ -14,7 +14,7 @@ Segundo passo depois dos [Smart Links](/smart-links): o clique já é registrado
 1. Você envia `phone`, `order_id` e `value` para o endpoint de conversão da sua organização.
 2. A Arara procura a última mensagem enviada a esse telefone nos **últimos 7 dias**.
 3. Se encontrar, a conversão fica ligada a essa mensagem.
-4. A conversão atribuída alimenta a métrica `CONVERTED` do [teste A/B de campanha](/marketing) e o valor recuperado em `GET /v1/recovery/stats`.
+4. A conversão atribuída alimenta a métrica `CONVERTED` do [teste A/B de campanha](/marketing).
 
 ## Endpoint de conversão
 
@@ -94,7 +94,6 @@ Shopify (`orders/paid`), Stripe (`checkout.session.completed`), WooCommerce e Ab
 |---|---|
 | `attributedMessageId` nulo | Nenhuma mensagem para esse telefone nos últimos 7 dias, ou telefone em formato diferente do usado no envio. Use E.164 (`+5511999999999`) |
 | Conversão não aparece de novo | O `order_id` já tinha sido recebido |
-| Valor recuperado zerado na recuperação de receita | A conversão não foi atribuída a uma mensagem de recuperação |
 | `403 RECOVERY_ENDPOINT_INACTIVE` | Endpoint de conversão desativado |
 
 ## Dados registrados
@@ -107,9 +106,6 @@ Declare na sua política de privacidade que usa a Arara para medir resultado das
 ## Próximos passos
 
 <CardGroup cols={2}>
-  <Card title="Recuperação de receita" icon="rotate-right" href="/recovery">
-    Mensagens automáticas a partir de eventos.
-  </Card>
   <Card title="Campanhas de marketing" icon="bullhorn" href="/marketing">
     Teste A/B com a métrica CONVERTED.
   </Card>

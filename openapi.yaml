@@ -29,7 +29,6 @@ info:
     - `CAMPAIGNS_SEND`: escrita em `/v1/campaigns/**`.
     - `CONTACTS_WRITE`: escrita em `/v1/contacts/**`.
     - `AUTOMATIONS_MANAGE`: escrita em `/v1/automations/**`.
-    - `WEBHOOKS_MANAGE`: escrita em `/webhook/**`.
 
     Qualquer outra rota exige `ADMIN`. Fora do escopo, a resposta é `403`.
 
@@ -78,7 +77,7 @@ tags:
   - name: Formulários
     description: Formulários nativos do WhatsApp (Flows) e as respostas recebidas. Disponíveis do plano Voo para cima.
   - name: Automações
-    description: Sequências de passos que rodam sozinhas para cada contato que entra por um gatilho. Exigem plano com recuperação de receita.
+    description: Sequências de passos que rodam sozinhas para cada contato que entra por um gatilho. Dependem do plano.
   - name: Smart Links
     description: Links wa.me rastreáveis, com QR code.
   - name: Números
@@ -87,8 +86,6 @@ tags:
     description: Saldo, extrato, recarga automática e preços.
   - name: Consulta de telefone
     description: Consulta de tipo de linha e de WhatsApp de um número (cobrada).
-  - name: Recuperação
-    description: Endpoint de recuperação de receita (carrinho abandonado, Pix, boleto).
   - name: Conta
     description: Identidade da chave, plano da organização e status da API.
 paths:
@@ -2141,8 +2138,8 @@ paths:
       operationId: listAutomations
       summary: Listar automações
       description: |
-        Todas as automações da organização, sem paginação. Exige plano com
-        recuperação de receita. Permissão: `READ`.
+        Todas as automações da organização, sem paginação. Depende do plano.
+        Permissão: `READ`.
       responses:
         '200':
           description: Automações
@@ -2177,11 +2174,11 @@ paths:
             schema:
               $ref: '#/components/schemas/AutomationUpsertRequest'
             examples:
-              carrinho:
-                summary: Lembrete de carrinho abandonado
+              lembrete:
+                summary: Lembrete depois de uma etiqueta
                 value:
-                  name: Lembrete de carrinho
-                  trigger: cart.abandoned
+                  name: Lembrete de renovação
+                  trigger: tag.applied
                   steps:
                     - type: wait
                       config: { minutes: 60 }
@@ -3060,164 +3057,6 @@ paths:
                       $ref: '#/components/schemas/LookupResult'
                   totalCharged: { type: number }
                   insufficientFunds: { type: boolean }
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  # ---------------------- RECUPERAÇÃO ----------------------
-  /v1/recovery/endpoint:
-    get:
-      tags: [Recuperação]
-      operationId: getRecoveryEndpoint
-      summary: Consultar endpoint de recuperação
-      description: 'Devolve o `hmacSecret`: trate como segredo. Permissão: `ADMIN`.'
-      responses:
-        '200':
-          description: Endpoint
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RecoveryEndpointResponse'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-    patch:
-      tags: [Recuperação]
-      operationId: patchRecoveryEndpoint
-      summary: Ativar ou desativar endpoint
-      description: 'Liga ou desliga o recebimento de eventos de recuperação. Permissão: `ADMIN`.'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                active: { type: boolean }
-      responses:
-        '200':
-          description: Endpoint
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RecoveryEndpointResponse'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/recovery/endpoint/regenerate:
-    post:
-      tags: [Recuperação]
-      operationId: regenerateRecoveryEndpoint
-      summary: Gerar novo segredo
-      description: 'Troca o segredo HMAC do endpoint. O segredo antigo para de valer na hora. Permissão: `ADMIN`.'
-      responses:
-        '200':
-          description: Endpoint
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RecoveryEndpointResponse'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/recovery/events:
-    get:
-      tags: [Recuperação]
-      operationId: listRecoveryEvents
-      summary: Listar eventos de recuperação
-      description: 'Configuração de cada tipo de evento de recuperação (template, espera, ativo). Permissão: `ADMIN`.'
-      responses:
-        '200':
-          description: Configurações
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RecoveryEventsListResponse'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/recovery/events/{eventType}:
-    put:
-      tags: [Recuperação]
-      operationId: upsertRecoveryEventConfig
-      summary: Configurar evento de recuperação
-      description: |
-        Deixar ativa conta contra o limite de automações do plano
-        (`PLAN_LIMIT_REACHED`). Permissão: `ADMIN`.
-      parameters:
-        - in: path
-          name: eventType
-          required: true
-          schema: { type: string }
-          description: 'Ex.: `cart.abandoned`, `pix.created`, `payment.failed`.'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RecoveryEventConfigPatchRequest'
-      responses:
-        '200':
-          description: Configuração
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RecoveryEventConfigResponse'
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/recovery/events/{eventType}/test:
-    post:
-      tags: [Recuperação]
-      operationId: testRecoveryEvent
-      summary: Testar evento de recuperação
-      description: |
-        Envia mensagem real para o telefone do usuário dono da chave.
-        Permissão: `ADMIN`.
-      parameters:
-        - in: path
-          name: eventType
-          required: true
-          schema: { type: string }
-      responses:
-        '200':
-          description: Resultado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RecoveryIngestResult'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /webhook/cart:
-    post:
-      tags: [Recuperação]
-      operationId: cartAbandonedWebhook
-      deprecated: true
-      summary: Enviar carrinho abandonado (legado)
-      description: |
-        Rota anterior ao endpoint de recuperação. Para integrações novas use
-        `/v1/recovery/*`. Permissão: `WEBHOOKS_MANAGE`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CartAbandonedWebhookRequest'
-      responses:
-        '202':
-          description: Aceito
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CartAbandonedWebhookResponse'
-        '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '429': {$ref: '#/components/responses/RateLimited'}
@@ -5794,81 +5633,6 @@ components:
           nullable: true
           description: '`INSUFFICIENT_FUNDS` ou `FAILED` no lote.'
 
-    # ---------- Recovery ----------
-    RecoveryEndpointResponse:
-      type: object
-      required: [code, hmacSecret, active, url]
-      properties:
-        code: { type: string }
-        hmacSecret:
-          type: string
-          description: Segredo HMAC da ingestão. Trate como senha.
-        active: { type: boolean }
-        url:
-          type: string
-          description: URL pública de ingestão (`.../l/{code}`).
-
-    RecoveryEventConfigResponse:
-      type: object
-      required: [eventType, active]
-      properties:
-        eventType: { type: string }
-        templateId:
-          type: string
-          format: uuid
-          nullable: true
-        templateName:
-          type: string
-          nullable: true
-        active: { type: boolean }
-        lastTriggeredAt:
-          type: string
-          format: date-time
-          nullable: true
-        templateStatus:
-          type: string
-          nullable: true
-        rejectionReason:
-          type: string
-          nullable: true
-
-    RecoveryEventConfigPatchRequest:
-      type: object
-      properties:
-        templateId:
-          type: string
-          format: uuid
-          nullable: true
-        active:
-          type: boolean
-          nullable: true
-        variableMapping:
-          type: object
-          nullable: true
-          additionalProperties: { type: string }
-
-    RecoveryEventsListResponse:
-      type: object
-      required: [data]
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/RecoveryEventConfigResponse'
-
-    RecoveryIngestResult:
-      type: object
-      required: [ingestId, status]
-      properties:
-        ingestId: { type: string }
-        status: { type: string }
-        reason:
-          type: string
-          nullable: true
-        messageId:
-          type: string
-          nullable: true
-
     # ---------- Dashboard ----------
     DashboardMessageItem:
       type: object
@@ -5949,43 +5713,6 @@ components:
             mode:
               type: string
               example: LIVE
-
-    # ---------- Legacy ----------
-    CartAbandonedWebhookRequest:
-      type: object
-      required: [event, phone, checkout_url]
-      properties:
-        event:
-          type: string
-          enum: [cart.abandoned, payment.failed, pix.created, boleto.due]
-        name:
-          type: string
-          nullable: true
-        phone: { type: string }
-        total:
-          type: number
-          nullable: true
-        checkout_url: { type: string }
-        minutes_without_payment:
-          type: integer
-          nullable: true
-        pix_qr_code:
-          type: string
-          nullable: true
-          description: Obrigatório quando `event = pix.created`.
-
-    CartAbandonedWebhookResponse:
-      type: object
-      required: [status, received_at]
-      properties:
-        status: { type: string }
-        message_id:
-          type: string
-          format: uuid
-          nullable: true
-        received_at:
-          type: string
-          format: date-time
 
     # ---------- Health ----------
     HealthResponse:
@@ -6273,8 +6000,9 @@ components:
           enum: [webhook, cart.abandoned, payment.failed, tag.applied, conversation.started, button.replied, charge.paid, charge.expired]
           description: |
             Gatilho que coloca um contato na automação. `webhook` é o link
-            próprio da automação; `cart.abandoned` e `payment.failed` vêm da
-            recuperação de receita; os demais são eventos internos da Arara.
+            próprio da automação. `cart.abandoned` e `payment.failed` ainda podem
+            aparecer em automações antigas, mas não disparam mais. Os demais são
+            eventos internos da Arara.
         triggerConfig:
           type: object
           nullable: true
@@ -6351,8 +6079,8 @@ components:
           description: Só no gatilho `webhook`.
       example:
         id: 3d5a1f0c-6b2e-4c8d-9a41-0e1f2a3b4c5d
-        name: Lembrete de carrinho
-        trigger: cart.abandoned
+        name: Lembrete de renovação
+        trigger: tag.applied
         triggerConfig: null
         active: false
         steps:

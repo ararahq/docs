@@ -73,7 +73,6 @@
               "recipes",
               "recipes/otp-login",
               "recipes/order-confirmation",
-              "recipes/abandoned-cart",
               "recipes/black-friday",
               "recipes/inbox-support",
               "recipes/multi-org"
@@ -111,7 +110,6 @@
                 "pages": [
                   "flows",
                   "cobrancas",
-                  "recovery",
                   "marketing",
                   "smart-links",
                   "smart-links/attribution"
@@ -301,18 +299,6 @@
                 ]
               },
               {
-                "group": "Recuperação",
-                "pages": [
-                  "GET /v1/recovery/endpoint",
-                  "PATCH /v1/recovery/endpoint",
-                  "POST /v1/recovery/endpoint/regenerate",
-                  "GET /v1/recovery/events",
-                  "PUT /v1/recovery/events/{eventType}",
-                  "POST /v1/recovery/events/{eventType}/test",
-                  "POST /webhook/cart"
-                ]
-              },
-              {
                 "group": "Conta",
                 "pages": [
                   "api-reference/auth",
@@ -370,6 +356,14 @@
     ]
   },
   "redirects": [
+    {
+      "source": "/recipes/abandoned-cart",
+      "destination": "/recipes"
+    },
+    {
+      "source": "/recovery",
+      "destination": "/automacoes-api"
+    },
     {
       "source": "/api",
       "destination": "/api-reference/introduction"

@@ -83,7 +83,7 @@ curl -X DELETE https://api.ararahq.com/v1/opt-outs/%2B5511999999999 \
 - O registro responde `201`; a remoção, `204`.
 
 <Warning>
-  Hoje a lista de opt-out é aplicada automaticamente na ingestão da [recuperação de receita](/recovery), que rejeita o evento com `OPTED_OUT`. Para envios por `POST /v1/messages` e campanhas, consulte `GET /v1/opt-outs/{phone}` antes de enviar ou filtre a sua base.
+  Para envios por `POST /v1/messages` e campanhas, consulte `GET /v1/opt-outs/{phone}` antes de enviar ou filtre a sua base.
 </Warning>
 
 <Note>
@@ -197,12 +197,12 @@ Quando a Meta restringe, bane ou reativa um número, a Arara envia o evento `num
 
 A Arara também faz uma moderação de conteúdo na criação de template e recusa textos com termos de golpe, ameaça e conteúdo explícito. Ver [Criar e aprovar um template](/templates/policy).
 
-## Recuperação de receita: atenção redobrada
+## Recuperação de venda: atenção redobrada
 
 Mensagens de recuperação ("seu Pix vai vencer") para quem iniciou o checkout costumam se apoiar em execução de contrato ou legítimo interesse. Mas:
 
 - Enviar para quem nunca comprou (cross-sell) é marketing e pede consentimento.
-- Quem está na lista de opt-out da organização é rejeitado na ingestão da recuperação de receita.
+- Quem está na lista de opt-out da organização não deve receber essas mensagens.
 
 ## Auditoria
 

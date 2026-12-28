@@ -49,7 +49,7 @@ curl -X POST https://api.ararahq.com/v1/automations \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Lembrete de renovação",
-    "trigger": "cart.abandoned",
+    "trigger": "tag.applied",
     "steps": [
       { "type": "wait", "config": { "minutes": 60 } },
       { "type": "message", "config": { "templateId": "0b8f6c1e-7a52-4a1b-9a0e-3f2d6c9e1a44", "variables": ["nome"] } }
@@ -111,8 +111,6 @@ Os dois endpoints, o formato de resposta e as tabelas de `status` e `kind` estã
 | `trigger` | Precisa de `triggerConfig`? | Quando dispara |
 |---|---|---|
 | `webhook` | Não | `POST` no [link próprio da automação](/automacoes-webhook). |
-| `cart.abandoned` | Não | Evento de [recuperação](/recovery) do seu e-commerce. |
-| `payment.failed` | Não | Evento de recuperação de pagamento falho. |
 | `tag.applied` | Não | Um contato ganhou uma etiqueta (tela, API ou outra automação). |
 | `conversation.started` | Não | Primeira mensagem de alguém que nunca falou com a organização. |
 | `button.replied` | **Sim** | Cliente tocou um botão com o `id` configurado. Ver [Gatilho: toque num botão](/automacoes-com-resposta#gatilho-toque-num-botão). |
@@ -138,7 +136,7 @@ Só `button.replied` exige `triggerConfig`, com `{ "replyId": "...", "templateNa
 
 ## Exemplo completo: pergunta com dois caminhos
 
-Uma automação com uma única chamada `POST`: pergunta se o cliente quer Pix ou boleto, cobra por Pix num caminho e etiqueta no outro, liga, e depois confere uma execução.
+Uma automação com uma única chamada `POST`: pergunta se o cliente quer Pix ou boleto, manda as instruções do Pix num caminho e etiqueta no outro, liga, e depois confere uma execução.
 
 ```bash
 curl -X POST https://api.ararahq.com/v1/automations \
@@ -146,7 +144,7 @@ curl -X POST https://api.ararahq.com/v1/automations \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Como você quer pagar?",
-    "trigger": "payment.failed",
+    "trigger": "tag.applied",
     "steps": [
       {
         "type": "question",
@@ -166,16 +164,7 @@ curl -X POST https://api.ararahq.com/v1/automations \
               "type": "message",
               "config": {
                 "templateId": "0b8f6c1e-7a52-4a1b-9a0e-3f2d6c9e1a44",
-                "variables": ["nome"],
-                "charge": {
-                  "referenceId": "pedido-{{order_id}}",
-                  "description": "{{product}}",
-                  "amountCents": "{{amount_cents}}",
-                  "pixCode": "{{pix_code}}",
-                  "pixKey": "39580525000189",
-                  "pixKeyType": "CNPJ",
-                  "merchantName": "Loja Exemplo"
-                }
+                "variables": ["nome"]
               }
             }
           ],

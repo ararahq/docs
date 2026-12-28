@@ -195,7 +195,7 @@ Num passo de mensagem com template de cobrança, você diz de onde vem cada dado
 }
 ```
 
-Para link de pagamento, use `"paymentLink": "{{payment_url}}"` no lugar dos campos de Pix. O seu sistema gera o Pix ou o link e manda no evento (`payment.failed`, `cart.abandoned` ou webhook próprio); a automação monta e envia a cobrança. As mesmas conferências do envio pela API valem aqui.
+Para link de pagamento, use `"paymentLink": "{{payment_url}}"` no lugar dos campos de Pix. O seu sistema gera o Pix ou o link e manda no evento (o webhook da automação); a automação monta e envia a cobrança. As mesmas conferências do envio pela API valem aqui.
 
 ### Saber se pagou dentro da automação
 

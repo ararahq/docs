@@ -315,7 +315,6 @@ Guarde o link e o secret em credenciais ou variáveis do n8n, não no texto do n
 
 - **Gatilhos `charge.paid` e `charge.expired`.** Iniciam uma automação quando **qualquer** cobrança da organização chega nesse status, venha de onde vier (conversa, template, automação ou link). A execução começa com as variáveis `reference_id`, `amount_cents` e `description`. Serve para um pós-venda único, separado da automação que cobrou.
 - **Webhook da Arara para o seu backend.** Os eventos [`charge.*`](/webhooks/events#cobranças) avisam o seu sistema de cada mudança de status.
-- **Endpoint da organização.** O [endpoint de recuperação](/recovery) com o header `X-Arara-Event` continua funcionando como antes.
 
 ## Como testar
 

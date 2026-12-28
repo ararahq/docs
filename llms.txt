@@ -264,12 +264,6 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 - `GET /v1/wallet/transactions` · `GET /v1/wallet/auto-recharge` · `PATCH /v1/wallet/auto-recharge`
 - Recarga e assinatura são feitas só pelo painel; não há rota de pagamento para chave de API.
 
-## Recuperação de receita (recovery)
-
-- `GET /v1/recovery/endpoint` · `PATCH /v1/recovery/endpoint` · `POST /v1/recovery/endpoint/regenerate` — endpoint de ingestão de eventos (carrinho abandonado, Pix pendente)
-- `GET /v1/recovery/events` · `PUT /v1/recovery/events/{eventType}` · `POST /v1/recovery/events/{eventType}/test`
-- `GET /v1/recovery/ingests` · `POST /v1/recovery/ingests/{id}/retry` · `GET /v1/recovery/stats`
-
 ## Smart Links
 
 - `POST /v1/smart-links/whatsapp` · `GET /v1/smart-links/whatsapp` · `PUT /v1/smart-links/whatsapp/{id}` · `GET /v1/smart-links/whatsapp/{id}/stats`
@@ -378,7 +372,6 @@ Acrescente `.md` a qualquer página de https://docs.ararahq.com para receber o t
 - [SDKs](https://docs.ararahq.com/sdks.md): Node, Python, PHP, Java, Go e Ruby
 - [Login com código por WhatsApp (OTP)](https://docs.ararahq.com/recipes/otp-login.md)
 - [Confirmação de pedido](https://docs.ararahq.com/recipes/order-confirmation.md)
-- [Carrinho abandonado](https://docs.ararahq.com/recipes/abandoned-cart.md)
 - [Formulários](https://docs.ararahq.com/flows.md) e [Cobranças](https://docs.ararahq.com/cobrancas.md)
 - [Servidor MCP](https://docs.ararahq.com/mcp-server.md): para agentes operarem a conta em linguagem natural
 - OpenAPI: https://docs.ararahq.com/openapi.yaml

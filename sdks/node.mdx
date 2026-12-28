@@ -203,10 +203,6 @@ function handleWebhook(payload: { event: string }) {
     console.log(payload.data.from, payload.data.body);
     return;
   }
-  if (WebhookUtils.isRevenueRecoveryEvent(payload)) {
-    // cart.abandoned, payment.failed, pix.created, boleto.due
-    console.log(payload.event, payload.data.phone);
-  }
 }
 ```
 

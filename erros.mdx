@@ -134,19 +134,6 @@ Quando a recusa vem de uma falha reconhecida do provedor, `error.code` é um có
   Hoje, header ou parâmetro obrigatório ausente (`Idempotency-Key` em campanha, `count` na estimativa, `batchId`) responde `500 INTERNAL_SERVER_ERROR`, não `400`.
 </Note>
 
-## Recuperação
-
-| HTTP | Código | Quando | O que fazer |
-|---|---|---|---|
-| `404` | `RECOVERY_ENDPOINT_NOT_FOUND` | Endpoint ou ingestão não encontrado. | Confira a URL do endpoint. |
-| `403` | `RECOVERY_ENDPOINT_INACTIVE` | Endpoint de conversão desativado. O endpoint de recuperação desligado não responde isso: ele devolve `REJECTED` com `NO_ACTIVE_AUTOMATION` quando nenhuma automação ativa escuta o evento. | Reative o endpoint no painel. |
-| `400` | `RECOVERY_EVENT_INVALID` | Tipo de evento ou período inválido. | Corrija o evento. |
-| `401` | `RECOVERY_HMAC_INVALID` | Assinatura HMAC não confere. | Confira o segredo e o corpo assinado. |
-| `429` | `RECOVERY_RATE_LIMITED` | Excesso de eventos. Traz `Retry-After: 60`. | Espere e repita. |
-| `404` | `RECOVERY_CONFIG_NOT_FOUND` | Sem configuração para o evento. | Configure a recuperação no painel. |
-| `412` | `RECOVERY_TEMPLATE_MISSING` | O template vinculado foi removido. | Vincule outro template. |
-| `402` | `RECOVERY_FREE_CAP_REACHED` | Cota gratuita de recuperação atingida. | Fale com o [time de vendas](https://ararahq.com/contato#vendas). |
-
 ## Quando repetir a chamada
 
 | Resposta | Repetir? |
