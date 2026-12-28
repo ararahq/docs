@@ -118,7 +118,6 @@
                 "group": "Automações",
                 "pages": [
                   "automacoes-com-resposta",
-                  "automacoes-webhook",
                   "automacoes-api"
                 ]
               },
@@ -255,10 +254,7 @@
                   "GET /v1/automations/{id}/runs/{runId}/events",
                   "GET /v1/automations/catalog",
                   "GET /v1/automations/templates",
-                  "GET /v1/automations/pricing",
-                  "POST /v1/automations/{id}/hook/regenerate",
-                  "PUT /v1/automations/{id}/hook/signature",
-                  "POST /hooks/a/{token}"
+                  "GET /v1/automations/pricing"
                 ]
               },
               {
@@ -355,6 +351,10 @@
     ]
   },
   "redirects": [
+    {
+      "source": "/automacoes-webhook",
+      "destination": "/automacoes-api"
+    },
     {
       "source": "/smart-links/attribution",
       "destination": "/smart-links"

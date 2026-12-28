@@ -143,10 +143,7 @@ Template com botão de cobrança **exige** `charge`; template sem o botão recus
 
 Esse é o ponto que mais gera dúvida, então sem rodeio: **a Arara não sabe que o cliente pagou.** O Pix cai no seu banco, não aqui. Enquanto ninguém avisar, a cobrança fica `PENDING` para sempre, e o cartão no WhatsApp continua "aguardando pagamento" mesmo com o dinheiro já na sua conta.
 
-Existem dois jeitos de avisar, e você precisa de um deles:
-
-1. **Alguém marca como paga no painel**, ou o seu código manda o `charge_status` por `POST /v1/messages`.
-2. **O seu sistema posta no gancho da automação**: um `POST` no link da automação com `{ "referenceId": "...", "status": "paid" }`. É o caminho para automatizar, o seu backend, ao receber a confirmação do PSP, repassa para o gancho. `status` aceita `paid`, `failed`, `canceled` e `expired`.
+Para avisar, alguém marca como paga no painel, ou o seu código dá a baixa quando o seu PSP confirmar o pagamento: `charge_status` por `POST /v1/messages` ou `PUT /v1/charges/{id}/status`.
 
 A única mudança automática é o vencimento: se você mandou `expiresAt` e o prazo passa sem baixa, a Arara marca `EXPIRED` sozinha. No WhatsApp ela aparece como cancelada, porque o cartão não tem estado de vencido. Sem `expiresAt`, nem isso acontece.
 
@@ -167,7 +164,7 @@ Na conversa, a cobrança só é registrada depois que o provedor aceita o envio:
 
 ### Cobrança encerrada não volta atrás
 
-Cobrança `PAID`, `CANCELED` ou `EXPIRED` não aceita outro status. Reenviar o mesmo status é permitido (é o caso do cartão que precisa alcançar uma baixa que entrou pelo gancho), qualquer outro é recusado. `FAILED` não encerra: a cobrança segue em aberto.
+Cobrança `PAID`, `CANCELED` ou `EXPIRED` não aceita outro status. Reenviar o mesmo status é permitido (é o caso do cartão que precisa alcançar uma baixa que já foi feita), qualquer outro é recusado. `FAILED` não encerra: a cobrança segue em aberto.
 
 A baixa por mensagem (`charge_status`) é mensagem dentro da janela de 24h, então depende da janela de 24h. Como pagamento costuma ser confirmado em minutos, na prática ela está aberta, e quando não está, o caminho é o `PUT`.
 
@@ -177,7 +174,7 @@ Campanhas ainda não enviam cobrança por contato. Um template de cobrança esco
 
 ## Em automações
 
-Num passo de mensagem com template de cobrança, você diz de onde vem cada dado. Cada campo aceita texto fixo ou `{{variavel}}` do evento que dispara a automação:
+Num passo de mensagem com template de cobrança, você diz de onde vem cada dado. Cada campo aceita texto fixo ou `{{variavel}}` da execução da automação:
 
 ```json
 {
@@ -195,11 +192,11 @@ Num passo de mensagem com template de cobrança, você diz de onde vem cada dado
 }
 ```
 
-Para link de pagamento, use `"paymentLink": "{{payment_url}}"` no lugar dos campos de Pix. O seu sistema gera o Pix ou o link e manda no evento (o webhook da automação); a automação monta e envia a cobrança. As mesmas conferências do envio pela API valem aqui.
+Para link de pagamento, use `"paymentLink"` no lugar dos campos de Pix. As mesmas conferências do envio pela API valem aqui.
 
 ### Saber se pagou dentro da automação
 
-O caminho recomendado é o [link da automação](/automacoes-webhook): o seu sistema manda a cobrança pronta num `POST`, a automação envia e para no passo `wait_payment`, e um segundo `POST` no mesmo link avisa `paid`. A execução segue por `paid` ou `unpaid`, sem mapear `{{variaveis}}`.
+Use o passo [`wait_payment`](/automacoes-api#o-passo-wait_payment) depois da cobrança: quando a baixa chega, a execução segue por `paid`; se o prazo acabar, por `unpaid`.
 
 Os gatilhos `charge.paid` e `charge.expired` iniciam uma automação quando qualquer cobrança da organização chega nesse status.
 
@@ -232,7 +229,7 @@ GET /v1/charges?page=0&size=20&status=PENDING
 | Filtro | Valores |
 |---|---|
 | `status` | `PENDING`, `PAID`, `FAILED`, `CANCELED` ou `EXPIRED`. |
-| `source` | `CONVERSATION`, `TEMPLATE`, `AUTOMATION` ou `HOOK`. |
+| `source` | `CONVERSATION`, `TEMPLATE`, `AUTOMATION` ou `HOOK` (só em cobranças antigas). |
 | `contactId` | Só as cobranças de um contato. |
 | `receiver` | Só as cobranças de um telefone. |
 | `q` | Busca por texto. |
@@ -248,7 +245,7 @@ Devolve `{ data, pagination }`. Cada item:
   "totalCents": 5990,
   "method": "PIX",
   "status": "PAID",
-  "source": "HOOK",
+  "source": "AUTOMATION",
   "contact": { "id": "a1b2c3d4-...", "name": "Ana", "phone": "5588999990000" },
   "customerNumber": "5588999990000",
   "automationId": "0e4f3c1e-...",
@@ -290,9 +287,6 @@ Para receber cada mudança de status no seu backend, use os eventos [`charge.*`]
 ## Próximos passos
 
 <CardGroup cols={2}>
-  <Card title="Link da automação e pagamento" icon="link" href="/automacoes-webhook">
-    Dar baixa na cobrança pelo seu sistema.
-  </Card>
   <Card title="Automações pela API" icon="code" href="/automacoes-api">
     Cobrança como passo de automação.
   </Card>

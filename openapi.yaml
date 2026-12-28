@@ -2190,14 +2190,14 @@ paths:
                 summary: Cobrança com espera de pagamento
                 value:
                   name: Cobrança do plano mensal
-                  trigger: webhook
+                  trigger: tag.applied
                   steps:
                     - type: message
                       config:
                         templateId: 0b8f6c1e-7a52-4a1b-9a0e-3f2d6c9e1a44
                         variables: [nome]
                     - type: wait_payment
-                      config: { timeoutMinutes: 60 }
+                      config: { timeoutMinutes: 60, referenceId: pedido-1042 }
                       branches:
                         paid:
                           - type: tag
@@ -2290,8 +2290,7 @@ paths:
       operationId: getAutomation
       summary: Consultar automação
       description: |
-        Mesmo objeto da listagem, com `stats` e, no gatilho `webhook`, o objeto
-        `hook` com o link próprio da automação. Permissão: `READ`.
+        Mesmo objeto da listagem, com `stats`. Permissão: `READ`.
       parameters:
         - $ref: '#/components/parameters/AutomationId'
       responses:
@@ -2467,204 +2466,6 @@ paths:
               example:
                 error: {code: AUTOMATION_RUN_NOT_FOUND, message: Execução não encontrada., details: {}}
         '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/automations/{id}/hook/regenerate:
-    post:
-      tags: [Automações]
-      operationId: regenerateAutomationHook
-      summary: Gerar novo link da automação
-      description: |
-        Troca o token do link próprio da automação. O link antigo para de
-        funcionar na hora. Só existe em automação com gatilho `webhook`
-        (`409 HOOK_UNAVAILABLE_FOR_TRIGGER` nas demais).
-        Permissão: `AUTOMATIONS_MANAGE`.
-      parameters:
-        - $ref: '#/components/parameters/AutomationId'
-      responses:
-        '200':
-          description: Link novo
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AutomationHook'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/AutomationNotFound'}
-        '409': {$ref: '#/components/responses/HookUnavailable'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/automations/{id}/hook/signature:
-    put:
-      tags: [Automações]
-      operationId: setAutomationHookSignature
-      summary: Ligar ou desligar assinatura do link
-      description: |
-        Com a assinatura ligada, o link só aceita `POST` com o header
-        `X-Arara-Signature` válido. O segredo vem **uma única vez**, na resposta
-        de quem ligou. Guarde na hora. Permissão: `AUTOMATIONS_MANAGE`.
-      parameters:
-        - $ref: '#/components/parameters/AutomationId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                enabled:
-                  type: boolean
-                  description: '`true` liga a assinatura. Ausente ou `false` desliga.'
-            example:
-              enabled: true
-      responses:
-        '200':
-          description: Estado da assinatura
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AutomationHookSignature'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/AutomationNotFound'}
-        '409': {$ref: '#/components/responses/HookUnavailable'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-        '503':
-          description: '`HOOK_SIGNATURE_UNAVAILABLE`: a assinatura não pôde ser configurada agora. Tente de novo.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-
-  /hooks/a/{token}:
-    post:
-      tags: [Automações]
-      operationId: triggerAutomationHook
-      summary: Acionar automação pelo link
-      description: |
-        Link próprio de uma automação com gatilho `webhook`. Não usa chave de
-        API: o `token` na URL é a credencial. Trate o link como segredo.
-
-        O mesmo link aceita dois corpos:
-
-        - Com `phone`: inicia uma execução (`202`).
-        - Com `referenceId` e `status` na raiz: atualiza o pagamento de uma
-          cobrança já enviada (`200`), e a execução segue pelo ramo `paid` ou
-          `unpaid` do passo `wait_payment`.
-
-        Corpo de até 64 KB. Guia completo em
-        [Link da automação e pagamento](/automacoes-webhook).
-      security: []
-      parameters:
-        - in: path
-          name: token
-          required: true
-          schema: { type: string }
-          description: Token do link (`ara_hook_...`), copiado da tela da automação ou do campo `hook.url`.
-        - in: header
-          name: X-Arara-Signature
-          required: false
-          schema: { type: string }
-          description: Assinatura do corpo. Obrigatória quando a assinatura do link está ligada.
-        - in: header
-          name: Idempotency-Key
-          required: false
-          schema: { type: string }
-          description: Evita iniciar a mesma execução duas vezes. Use o id do evento no seu sistema (ex. o número do pedido).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              oneOf:
-                - $ref: '#/components/schemas/HookStartRequest'
-                - $ref: '#/components/schemas/HookPaymentUpdateRequest'
-            examples:
-              iniciar:
-                summary: Iniciar com cobrança por Pix
-                value:
-                  phone: '5511999999999'
-                  variables: { nome: Maria }
-                  charge:
-                    referenceId: pedido-1042
-                    method: pix
-                    pixCode: 000201...
-                    pixKey: '39580525000189'
-                    pixKeyType: CNPJ
-                    merchantName: Loja Exemplo
-                    amountCents: 5990
-                    description: Plano mensal
-              pagamento:
-                summary: Avisar que pagou
-                value:
-                  referenceId: pedido-1042
-                  status: paid
-      responses:
-        '200':
-          description: Pagamento atualizado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HookPaymentUpdated'
-              example:
-                referenceId: pedido-1042
-                status: paid
-                cardUpdated: true
-                runResumed: true
-        '202':
-          description: Execução iniciada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HookStarted'
-              example:
-                runId: 7c1d2e90-4b3a-4c8e-9f21-5a6b7c8d9e01
-                status: started
-        '400':
-          description: '`HOOK_PAYLOAD_INVALID`, `INVALID_CHARGE` ou `INVALID_CHARGE_STATUS`.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: '`HOOK_SIGNATURE_INVALID`: assinatura ausente ou errada com a assinatura ligada.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: '`HOOK_SETTLEMENT_SIGNATURE_REQUIRED`: a baixa de pagamento exige a assinatura ligada.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: '`HOOK_NOT_FOUND` (token inexistente ou trocado) ou `CHARGE_NOT_FOUND`.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: '`AUTOMATION_INACTIVE` (automação desligada), `CHARGE_AMOUNT_MISMATCH` ou `CHARGE_ALREADY_SETTLED`.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '413':
-          description: '`HOOK_PAYLOAD_TOO_LARGE`: corpo acima de 64 KB.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Limite de chamadas do link. Respeite `Retry-After`.
-          headers:
-            Retry-After:
-              schema: { type: integer }
-              description: Segundos a aguardar antes de tentar de novo.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
 
   # ---------------------- SMART LINKS ----------------------
   /v1/smart-links/whatsapp:
@@ -3458,13 +3259,6 @@ components:
             $ref: '#/components/schemas/Error'
           example:
             error: {code: AUTOMATION_TRIGGER_INVALID, message: Gatilho inválido., details: {}}
-
-    HookUnavailable:
-      description: '`HOOK_UNAVAILABLE_FOR_TRIGGER`: só automação com gatilho `webhook` tem link próprio.'
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
 
   schemas:
     # ---------- Erros ----------
@@ -5999,10 +5793,10 @@ components:
           type: string
           enum: [webhook, cart.abandoned, payment.failed, tag.applied, conversation.started, button.replied, charge.paid, charge.expired]
           description: |
-            Gatilho que coloca um contato na automação. `webhook` é o link
-            próprio da automação. `cart.abandoned` e `payment.failed` ainda podem
-            aparecer em automações antigas, mas não disparam mais. Os demais são
-            eventos internos da Arara.
+            Gatilho que coloca um contato na automação. `webhook`,
+            `cart.abandoned` e `payment.failed` ainda podem aparecer em
+            automações antigas, mas não disparam mais. Os demais são eventos
+            internos da Arara.
         triggerConfig:
           type: object
           nullable: true
@@ -6014,30 +5808,6 @@ components:
           description: Passos, na ordem de execução. A lista inteira é reescrita a cada `POST` ou `PUT`.
           items:
             $ref: '#/components/schemas/AutomationStep'
-
-    AutomationHook:
-      type: object
-      required: [url, signatureEnabled, hasSecret]
-      properties:
-        url:
-          type: string
-          description: Link próprio da automação (`https://api.ararahq.com/hooks/a/ara_hook_...`).
-        signatureEnabled: { type: boolean }
-        hasSecret:
-          type: boolean
-          description: Diz só se o segredo existe. O valor nunca volta em leitura.
-
-    AutomationHookSignature:
-      type: object
-      required: [url, signatureEnabled, hasSecret]
-      properties:
-        url: { type: string }
-        signatureEnabled: { type: boolean }
-        hasSecret: { type: boolean }
-        secret:
-          type: string
-          nullable: true
-          description: Segredo da assinatura. Vem preenchido uma única vez, na resposta de quem ligou.
 
     Automation:
       type: object
@@ -6068,15 +5838,6 @@ components:
             inFlight: { type: integer, format: int64 }
             completed: { type: integer, format: int64 }
             stopped: { type: integer, format: int64 }
-        webhookUrl:
-          type: string
-          nullable: true
-          description: URL que o seu sistema precisa chamar, quando o gatilho depende disso.
-        hook:
-          allOf:
-            - $ref: '#/components/schemas/AutomationHook'
-          nullable: true
-          description: Só no gatilho `webhook`.
       example:
         id: 3d5a1f0c-6b2e-4c8d-9a41-0e1f2a3b4c5d
         name: Lembrete de renovação
@@ -6094,8 +5855,6 @@ components:
               variables: [nome]
         costPerRunBrl: 0.38
         stats: { runsLast30Days: 0, inFlight: 0, completed: 0, stopped: 0 }
-        webhookUrl: null
-        hook: null
 
     AutomationCatalog:
       type: object
@@ -6200,64 +5959,3 @@ components:
             $ref: '#/components/schemas/AutomationRunEvent'
         pagination:
           $ref: '#/components/schemas/Pagination'
-
-    HookStartRequest:
-      type: object
-      required: [phone]
-      title: Iniciar execução
-      properties:
-        phone:
-          type: string
-          description: Telefone do cliente, com DDI.
-          example: '5511999999999'
-        variables:
-          type: object
-          nullable: true
-          additionalProperties: { type: string }
-          description: Variáveis da execução, usadas como `{{nome}}` nos passos.
-        charge:
-          type: object
-          nullable: true
-          additionalProperties: true
-          description: |
-            Cobrança que o passo de cobrança da automação vai enviar.
-            `referenceId` é o seu número da cobrança: é com ele que você avisa o
-            pagamento depois. Campos em [Link da automação e pagamento](/automacoes-webhook).
-
-    HookPaymentUpdateRequest:
-      type: object
-      required: [referenceId, status]
-      title: Atualizar pagamento
-      properties:
-        referenceId:
-          type: string
-          description: O mesmo `charge.referenceId` enviado ao iniciar.
-        status:
-          type: string
-          description: 'Novo estado da cobrança, ex.: `paid`.'
-          example: paid
-
-    HookStarted:
-      type: object
-      required: [status]
-      properties:
-        runId:
-          type: string
-          format: uuid
-          nullable: true
-        status:
-          type: string
-          example: started
-
-    HookPaymentUpdated:
-      type: object
-      required: [referenceId, status, cardUpdated, runResumed]
-      properties:
-        referenceId: { type: string }
-        status: { type: string }
-        cardUpdated:
-          type: boolean
-          description: '`true` quando a janela de 24h permitiu atualizar o cartão no WhatsApp.'
-        runResumed:
-          type: boolean
-          description: '`true` quando havia uma execução esperando esse pagamento.'
