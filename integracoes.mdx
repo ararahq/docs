@@ -22,10 +22,10 @@ Não há conectores nativos para plataformas de terceiros. Toda integração usa
 
 <CardGroup cols={2}>
   <Card title="Shopify" icon="shop" href="/integracoes/shopify">
-    Webhooks do Shopify no seu backend ou endpoint de recuperação de receita.
+    Webhooks do Shopify no seu backend, que envia pela API.
   </Card>
-  <Card title="WooCommerce e outras lojas" icon="wordpress" href="/recovery">
-    Webhook da loja no seu backend ou chamada HTTP ao endpoint de recuperação de receita.
+  <Card title="WooCommerce e outras lojas" icon="wordpress" href="/api-reference/messages">
+    Webhook da loja no seu backend, que envia pela API.
   </Card>
 </CardGroup>
 
@@ -35,7 +35,6 @@ n8n, Zapier e Make não têm node ou app nativo. Use os blocos genéricos:
 
 - **Enviar**: módulo HTTP chamando `POST https://api.ararahq.com/v1/messages` com `Authorization: Bearer ara_live_...`. Guarde a chave no cofre de credenciais da ferramenta.
 - **Receber eventos**: aponte o webhook da organização para a URL de trigger da ferramenta e valide `X-Arara-Signature`. Veja [Webhooks](/webhooks).
-- **Eventos de recuperação**: HTTP para o endpoint de recuperação com o header `X-Arara-Event`. Veja [Recuperação de receita](/recovery).
 
 ## Pagamentos dentro da conversa
 

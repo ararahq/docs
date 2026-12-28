@@ -2,7 +2,7 @@
 title: 'Ferramentas do MCP da Arara'
 sidebarTitle: 'Ferramentas do MCP'
 description: 'Referência das 9 ferramentas, 4 painéis interativos, 4 resources e 3 prompts do MCP da Arara: o que cada um faz, parâmetros, limites e exemplos.'
-keywords: ['mcp', 'tools', 'send_whatsapp', 'broadcast', 'campaign_report', 'ab test', 'check_status', 'create_template', 'save_contacts', 'opt_out', 'read_conversation', 'resources', 'prompts', 'mcp apps', 'arara']
+keywords: ['mcp', 'tools', 'send_whatsapp', 'broadcast', 'campaign_report', 'check_status', 'create_template', 'save_contacts', 'opt_out', 'read_conversation', 'resources', 'prompts', 'mcp apps', 'arara']
 ---
 
 O MCP tem 3 camadas: **tools** (ações que o agente executa), **resources** (dados que o cliente lê sem tool call) e **prompts** (fluxos prontos). Instalação e autenticação: [MCP Server](/mcp-server). A versão atual é o pacote `@ararahq/mcp` 6.x; mudanças em relação às versões antigas estão no [changelog](/changelog).
@@ -56,54 +56,39 @@ manda o template aviso_entrega pro 11 99999-8888 com João e 4412
 
 ### broadcast
 
-Manda um **template aprovado** pra várias pessoas de uma vez, como campanha. Disparo em massa é quase sempre fora da janela de 24h, então só aceita template. Teste A/B e agendamento são opções da mesma chamada.
+Manda um **template aprovado** pra várias pessoas de uma vez, como campanha. Disparo em massa é quase sempre fora da janela de 24h, então só aceita template. Agendamento é opção da mesma chamada.
 
 | Parâmetro | Tipo | Descrição |
 |---|---|---|
-| `templateName` | string | Nome de um template aprovado (não o ID). Com `abTest`, é a variante A. |
+| `templateName` | string | Nome de um template aprovado (não o ID). |
 | `to` | array | De 1 a 1.000 itens. Cada item é um número ou nome (usa as `variables` compartilhadas) **ou** um objeto `{ to, variables }` com valores só daquela pessoa. |
 | `variables` | string[] (opcional) | Variáveis aplicadas a quem veio como string. Até 20 itens. |
 | `name` | string (opcional) | Nome da campanha no dashboard, até 255 caracteres. Omitido: `Broadcast AAAA-MM-DD HH:MM`. |
 | `from` | string (opcional) | Número de origem em E.164. |
 | `scheduledAt` | string (opcional) | Data e hora ISO-8601 em UTC, ex: `2026-09-20T12:00:00Z`. Presente, a campanha nasce agendada em vez de disparar agora. |
-| `abTest` | objeto (opcional) | Liga o teste A/B. Ver abaixo. |
 | `dryRun` | boolean (opcional) | Default `true`. Passe `false` pra disparar de verdade. |
 | `idempotencyKey` | UUID (opcional) | Chave de idempotência do disparo. Omitida, o MCP gera uma por chamada. |
 
-**Por padrão é uma prévia.** Com `dryRun` omitido ou `true`, o MCP resolve a audiência, renderiza o corpo do template com as variáveis do primeiro destinatário, lista os botões e chama o estimador de custo da Arara. Nada é enviado. A resposta traz a mensagem renderizada, quantos destinatários resolveram, quais não resolveram, custo unitário e total, a configuração de A/B e o agendamento.
+**Por padrão é uma prévia.** Com `dryRun` omitido ou `true`, o MCP resolve a audiência, renderiza o corpo do template com as variáveis do primeiro destinatário, lista os botões e chama o estimador de custo da Arara. Nada é enviado. A resposta traz a mensagem renderizada, quantos destinatários resolveram, quais não resolveram, custo unitário e total, e o agendamento.
 
 Com `dryRun: false`, a campanha é criada e a resposta traz o ID, o status, o total de mensagens e o custo total. Pra disparar, a organização precisa ter um número dedicado conectado.
 
 Números ou nomes que não resolverem vêm listados na resposta, sem derrubar o disparo. Se **nenhum** resolver, a tool falha com `NO_VALID_RECIPIENTS`.
 
-`abTest`: a Arara manda as duas variantes pra uma **fatia** da base, meio a meio, mede a melhor na janela de decisão e dispara o **resto pela vencedora**.
-
-| Campo de `abTest` | Tipo | Descrição |
-|---|---|---|
-| `variantBTemplateName` | string | Template da variante B (obrigatório). |
-| `metric` | enum (opcional) | `DELIVERED`, `READ`, `CLICKED` ou `CONVERTED`. Default `CLICKED`. |
-| `samplePct` | inteiro (opcional) | % da base que entra no teste, de 1 a 99. Default `20`. |
-| `decisionWindowMinutes` | inteiro (opcional) | Minutos até decidir. Default `240` (4h). |
-| `autopilot` | boolean (opcional) | Dispara o resto pela vencedora sozinho. Default `true`. |
-
 ```
 dispara o template promo_setembro pra lista de clientes VIP com a variável "20% off"
-```
-
-```
-testa a copy acad_v1 contra a acad_v2 nesses 300 leads: 20% no teste, decide em 4h por clique
 ```
 
 ## Ver o que voltou
 
 ### campaign_report
 
-Sem `campaignId`, lista as campanhas recentes, mais novas primeiro, com status, template, enviados, entregues, lidos, falhas e custo. Com `campaignId`, devolve o relatório completo: enviados, entregues, lidos, **cliques**, **respostas**, conversões (com valor), contatos segurados pelo A/B, bloqueados (com o motivo de cada grupo), estornos (quantidade e valor) e custo. A mensagem de texto já traz cada etapa em percentual da base.
+Sem `campaignId`, lista as campanhas recentes, mais novas primeiro, com status, template, enviados, entregues, lidos, falhas e custo. Com `campaignId`, devolve o relatório completo: enviados, entregues, lidos, **cliques**, **respostas**, bloqueados (com o motivo de cada grupo), estornos (quantidade e valor) e custo. A mensagem de texto já traz cada etapa em percentual da base.
 
 | Parâmetro | Tipo | Descrição |
 |---|---|---|
 | `campaignId` | UUID (opcional) | ID da campanha, do `broadcast` ou da própria listagem. |
-| `status` | string (opcional) | Filtro da listagem, ex: `COMPLETED`, `COMPLETED_WITH_ERRORS`, `AB_TESTING`, `SCHEDULED`, `CANCELED`, `FAILED`. |
+| `status` | string (opcional) | Filtro da listagem, ex: `COMPLETED`, `COMPLETED_WITH_ERRORS`, `SCHEDULED`, `CANCELED`, `FAILED`. |
 | `page` | inteiro (opcional) | Página da listagem. Default `0`. |
 | `size` | inteiro (opcional) | Itens por página, de 1 a 100. Default `20`. |
 
@@ -169,7 +154,7 @@ Submete um template novo pra aprovação da Meta. Você precisa de um pra qualqu
 </Warning>
 
 <Note>
-  Botão `SMART_LINK`: passe em `url` o **destino real** (ex: `https://wa.me/5511999999999?text=Quero%20saber%20mais`). A Arara encurta e conta cada clique, que aparece como cliques no `campaign_report`. É assim que você descobre qual copy converteu num teste A/B.
+  Botão `SMART_LINK`: passe em `url` o **destino real** (ex: `https://wa.me/5511999999999?text=Quero%20saber%20mais`). A Arara encurta e conta cada clique, que aparece como cliques no `campaign_report`. É assim que você descobre qual copy gera mais cliques.
 </Note>
 
 ### save_contacts
@@ -239,7 +224,7 @@ Em clientes com suporte a **MCP Apps**, quatro tools abrem um painel dentro do c
 | Tool | Painel |
 |---|---|
 | `campaign_report` | Lista de campanhas ou funil da campanha com números grandes, motivos de bloqueio e atualização ao vivo enquanto dispara. Botões **Ver quem respondeu**, **Reenviar aos não lidos** e **Atualizar**. |
-| `broadcast` | Celular com a mensagem renderizada, audiência, custo estimado e A/B. **Aprovar e disparar** chama o `broadcast` com `dryRun: false` e passa a mostrar a entrega em tempo real. |
+| `broadcast` | Celular com a mensagem renderizada, audiência e custo estimado. **Aprovar e disparar** chama o `broadcast` com `dryRun: false` e passa a mostrar a entrega em tempo real. |
 | `check_status` | Pra `messageId`, linha do tempo da mensagem (aceita, enviada, entregue, lida) que acompanha sozinha até o status final. Pra `to`, se a janela está aberta ou fechada. Pra `templateId`, se o template foi aprovado ou reprovado, com o motivo. |
 | `read_conversation` | Thread da conversa com campo de resposta que envia texto livre pelo `send_whatsapp`, e botões **Sugerir resposta** e **Pediu pra sair**. |
 
@@ -267,7 +252,7 @@ Fluxos prontos que o cliente MCP expõe como atalhos. Nenhum recebe argumento, e
 | Prompt | O que faz |
 |---|---|
 | `plan_broadcast` | Chama `whoami` pra conferir conta e saldo, lê os templates aprovados e escolhe o que serve (ou propõe um novo com `create_template`), roda `broadcast` em prévia e só dispara com `dryRun: false` depois da sua aprovação explícita. |
-| `campaign_review` | Acha a campanha com `campaign_report`, abre o relatório completo, resume entrega, leitura, cliques, respostas e conversões em percentual da base, explica bloqueados e estornos, e recomenda um próximo passo: responder quem respondeu, reenviar pra quem não leu com outro template, ou parar. |
+| `campaign_review` | Acha a campanha com `campaign_report`, abre o relatório completo, resume entrega, leitura, cliques e respostas em percentual da base, explica bloqueados e estornos, e recomenda um próximo passo: responder quem respondeu, reenviar pra quem não leu com outro template, ou parar. |
 | `reply_to_responses` | Lê o que a pessoa escreveu com `read_conversation` e rascunha uma resposta curta. Se ela pediu pra sair, chama `opt_out` em vez de responder. Não envia sem você aprovar o texto exato. |
 
 ## Automações (em preparação)

@@ -29,7 +29,6 @@ info:
     - `CAMPAIGNS_SEND`: escrita em `/v1/campaigns/**`.
     - `CONTACTS_WRITE`: escrita em `/v1/contacts/**`.
     - `AUTOMATIONS_MANAGE`: escrita em `/v1/automations/**`.
-    - `WEBHOOKS_MANAGE`: escrita em `/webhook/**`.
 
     Qualquer outra rota exige `ADMIN`. Fora do escopo, a resposta é `403`.
 
@@ -70,7 +69,7 @@ tags:
   - name: Templates
     description: Criação, listagem, status de aprovação e métricas de templates.
   - name: Campanhas
-    description: Envio do mesmo template para muitos contatos, com estimativa, agendamento, cancelamento e teste A/B.
+    description: Envio do mesmo template para muitos contatos, com estimativa, agendamento e cancelamento.
   - name: Contatos
     description: Base de contatos da organização e direitos do titular (LGPD).
   - name: Opt-out
@@ -78,7 +77,7 @@ tags:
   - name: Formulários
     description: Formulários nativos do WhatsApp (Flows) e as respostas recebidas. Disponíveis do plano Voo para cima.
   - name: Automações
-    description: Sequências de passos que rodam sozinhas para cada contato que entra por um gatilho. Exigem plano com recuperação de receita.
+    description: Sequências de passos que rodam sozinhas para cada contato que entra por um gatilho. Dependem do plano.
   - name: Smart Links
     description: Links wa.me rastreáveis, com QR code.
   - name: Números
@@ -87,8 +86,6 @@ tags:
     description: Saldo, extrato, recarga automática e preços.
   - name: Consulta de telefone
     description: Consulta de tipo de linha e de WhatsApp de um número (cobrada).
-  - name: Recuperação
-    description: Endpoint de recuperação de receita (carrinho abandonado, Pix, boleto).
   - name: Conta
     description: Identidade da chave, plano da organização e status da API.
 paths:
@@ -1049,57 +1046,6 @@ paths:
                   message: Conecte um número antes de usar a biblioteca.
                   details: {}
         '429': {$ref: '#/components/responses/RateLimited'}
-    post:
-      tags: [Templates]
-      operationId: createTemplateFromLibrary
-      summary: Criar template da biblioteca
-      description: |
-        Cria um template a partir de um item da biblioteca da Meta. Nasce aprovado,
-        sem esperar revisão. Exige número conectado (`422 GUPSHUP_APP_NOT_READY`).
-        Permissão: `TEMPLATES_WRITE`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateLibraryTemplateRequest'
-            example:
-              name: confirmacao_pedido
-              libraryTemplateName: order_confirmation_1
-              languageCode: pt_BR
-      responses:
-        '201':
-          description: Template criado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TemplateResponse'
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '409':
-          description: '`CONFLICT`: já existe um template com esse nome na mesma conta WhatsApp Business.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              example:
-                error:
-                  code: CONFLICT
-                  message: Já existe um template com o nome 'confirmacao_pedido'.
-                  details: {}
-        '422':
-          description: '`GUPSHUP_APP_NOT_READY`: nenhum número conectado.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              example:
-                error:
-                  code: GUPSHUP_APP_NOT_READY
-                  message: Conecte um número antes de usar a biblioteca.
-                  details: {}
-        '429': {$ref: '#/components/responses/RateLimited'}
 
   /v1/templates/sync:
     post:
@@ -1160,8 +1106,6 @@ paths:
         - `scheduledAt` agenda o envio, entre 5 minutos e 30 dias à frente. A
           campanha nasce `SCHEDULED`, já cobrada. Fora da janela:
           `400 CAMPAIGN_SCHEDULE_TOO_SOON` ou `400 CAMPAIGN_SCHEDULE_TOO_FAR`.
-        - `abTest` cria o teste A/B junto com a campanha. `templateName` é a
-          variante A.
 
         Pré-requisitos: número dedicado conectado (`403 NO_DEDICATED_NUMBER`), saldo
         para o total (`402 INSUFFICIENT_FUNDS`) e cota do plano
@@ -1198,20 +1142,6 @@ paths:
                   scheduledAt: '2027-01-15T12:00:00-03:00'
                   contacts:
                     - {to: '+5511999999999', variables: [João]}
-              testeAB:
-                summary: Com teste A/B
-                value:
-                  name: Reativação
-                  templateName: reativacao_copy_a
-                  contacts:
-                    - {to: '+5511999999999', variables: [João]}
-                  abTest:
-                    variantBTemplateName: reativacao_copy_b
-                    metric: CLICKED
-                    samplePct: 20
-                    splitPct: 50
-                    decisionWindowMinutes: 240
-                    autopilot: true
       responses:
         '200':
           description: Campanha criada (ou existente, se a chave já foi usada)
@@ -1220,7 +1150,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CampaignResponse'
         '400':
-          description: '`VALIDATION_ERROR` (`name`, `templateName` ou `contacts` ausente ou vazio), `CAMPAIGN_SCHEDULE_TOO_SOON` ou `CAMPAIGN_SCHEDULE_TOO_FAR` (`scheduledAt` fora da janela de 5 minutos a 30 dias).'
+          description: '`VALIDATION_ERROR` (`name`, `templateName` ou `contacts` ausente ou vazio), `CAMPAIGN_SCHEDULE_TOO_SOON` ou `CAMPAIGN_SCHEDULE_TOO_FAR` (`scheduledAt` fora da janela de 5 minutos a 30 dias). `INVALID_AB_TEST`: o pedido trouxe `abTest`, e o teste A/B não existe mais.'
           content:
             application/json:
               schema:
@@ -1354,8 +1284,8 @@ paths:
       operationId: getCampaign
       summary: Consultar campanha
       description: |
-        Campanha com as métricas agregadas. `clickedCount` e `convertedCount`
-        dependem de Smart Links. Para acompanhar mensagem a mensagem, use o webhook
+        Campanha com as métricas agregadas. `clickedCount` depende de Smart
+        Links. Para acompanhar mensagem a mensagem, use o webhook
         `message.status_updated`; o fim da campanha gera o evento `campaign.completed`.
         Permissão: `READ`.
       parameters:
@@ -1391,103 +1321,6 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/UnprocessableEntity'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/campaigns/{campaignId}/ab-test:
-    post:
-      tags: [Campanhas]
-      operationId: createCampaignAbTest
-      summary: Adicionar teste A/B
-      description: |
-        Prefira o campo `abTest` no `POST /v1/campaigns`: lá o teste nasce junto com
-        a campanha. Criado depois, parte dos contatos pode já ter sido enviada sem o
-        teste. Nesta rota `variantATemplateName` é obrigatório e o padrão de
-        `autopilot` é `false`. Permissão: `CAMPAIGNS_SEND`.
-      parameters:
-        - $ref: '#/components/parameters/CampaignIdPath'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateAbTestRequest'
-      responses:
-        '201':
-          description: Teste criado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AbTestResponse'
-        '400':
-          description: '`INVALID_AB_TEST` (métrica ou split inválido).'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404':
-          description: Campanha não encontrada (sem corpo).
-        '429': {$ref: '#/components/responses/RateLimited'}
-    get:
-      tags: [Campanhas]
-      operationId: getCampaignAbTest
-      summary: Consultar teste A/B
-      description: |
-        Estado do teste: vencedora, quando e por que foi decidida, e as métricas por
-        variante. Permissão: `READ`.
-      parameters:
-        - $ref: '#/components/parameters/CampaignIdPath'
-      responses:
-        '200':
-          description: Teste A/B
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AbTestResponse'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404':
-          description: Campanha ou teste não encontrado (sem corpo).
-
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/campaigns/{campaignId}/ab-test/winner:
-    post:
-      tags: [Campanhas]
-      operationId: forceCampaignAbTestWinner
-      summary: Definir variante vencedora
-      description: |
-        Define o vencedor (`decidedReason = FORCED_MANUAL`) e libera os contatos
-        que aguardavam o resultado. Permissão: `CAMPAIGNS_SEND`.
-      parameters:
-        - $ref: '#/components/parameters/CampaignIdPath'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ForceWinnerRequest'
-            example:
-              winner: A
-      responses:
-        '200':
-          description: Vencedor aplicado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AbTestResponse'
-        '400':
-          description: '`INVALID_WINNER`.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404':
-          description: Campanha ou teste não encontrado (sem corpo).
-
         '429': {$ref: '#/components/responses/RateLimited'}
 
   # ---------------------- CONTATOS ----------------------
@@ -2141,8 +1974,8 @@ paths:
       operationId: listAutomations
       summary: Listar automações
       description: |
-        Todas as automações da organização, sem paginação. Exige plano com
-        recuperação de receita. Permissão: `READ`.
+        Todas as automações da organização, sem paginação. Depende do plano.
+        Permissão: `READ`.
       responses:
         '200':
           description: Automações
@@ -2177,11 +2010,11 @@ paths:
             schema:
               $ref: '#/components/schemas/AutomationUpsertRequest'
             examples:
-              carrinho:
-                summary: Lembrete de carrinho abandonado
+              lembrete:
+                summary: Lembrete depois de uma etiqueta
                 value:
-                  name: Lembrete de carrinho
-                  trigger: cart.abandoned
+                  name: Lembrete de renovação
+                  trigger: tag.applied
                   steps:
                     - type: wait
                       config: { minutes: 60 }
@@ -2193,14 +2026,14 @@ paths:
                 summary: Cobrança com espera de pagamento
                 value:
                   name: Cobrança do plano mensal
-                  trigger: webhook
+                  trigger: tag.applied
                   steps:
                     - type: message
                       config:
                         templateId: 0b8f6c1e-7a52-4a1b-9a0e-3f2d6c9e1a44
                         variables: [nome]
                     - type: wait_payment
-                      config: { timeoutMinutes: 60 }
+                      config: { timeoutMinutes: 60, referenceId: pedido-1042 }
                       branches:
                         paid:
                           - type: tag
@@ -2293,8 +2126,7 @@ paths:
       operationId: getAutomation
       summary: Consultar automação
       description: |
-        Mesmo objeto da listagem, com `stats` e, no gatilho `webhook`, o objeto
-        `hook` com o link próprio da automação. Permissão: `READ`.
+        Mesmo objeto da listagem, com `stats`. Permissão: `READ`.
       parameters:
         - $ref: '#/components/parameters/AutomationId'
       responses:
@@ -2470,204 +2302,6 @@ paths:
               example:
                 error: {code: AUTOMATION_RUN_NOT_FOUND, message: Execução não encontrada., details: {}}
         '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/automations/{id}/hook/regenerate:
-    post:
-      tags: [Automações]
-      operationId: regenerateAutomationHook
-      summary: Gerar novo link da automação
-      description: |
-        Troca o token do link próprio da automação. O link antigo para de
-        funcionar na hora. Só existe em automação com gatilho `webhook`
-        (`409 HOOK_UNAVAILABLE_FOR_TRIGGER` nas demais).
-        Permissão: `AUTOMATIONS_MANAGE`.
-      parameters:
-        - $ref: '#/components/parameters/AutomationId'
-      responses:
-        '200':
-          description: Link novo
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AutomationHook'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/AutomationNotFound'}
-        '409': {$ref: '#/components/responses/HookUnavailable'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/automations/{id}/hook/signature:
-    put:
-      tags: [Automações]
-      operationId: setAutomationHookSignature
-      summary: Ligar ou desligar assinatura do link
-      description: |
-        Com a assinatura ligada, o link só aceita `POST` com o header
-        `X-Arara-Signature` válido. O segredo vem **uma única vez**, na resposta
-        de quem ligou. Guarde na hora. Permissão: `AUTOMATIONS_MANAGE`.
-      parameters:
-        - $ref: '#/components/parameters/AutomationId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                enabled:
-                  type: boolean
-                  description: '`true` liga a assinatura. Ausente ou `false` desliga.'
-            example:
-              enabled: true
-      responses:
-        '200':
-          description: Estado da assinatura
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AutomationHookSignature'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/AutomationNotFound'}
-        '409': {$ref: '#/components/responses/HookUnavailable'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-        '503':
-          description: '`HOOK_SIGNATURE_UNAVAILABLE`: a assinatura não pôde ser configurada agora. Tente de novo.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-
-  /hooks/a/{token}:
-    post:
-      tags: [Automações]
-      operationId: triggerAutomationHook
-      summary: Acionar automação pelo link
-      description: |
-        Link próprio de uma automação com gatilho `webhook`. Não usa chave de
-        API: o `token` na URL é a credencial. Trate o link como segredo.
-
-        O mesmo link aceita dois corpos:
-
-        - Com `phone`: inicia uma execução (`202`).
-        - Com `referenceId` e `status` na raiz: atualiza o pagamento de uma
-          cobrança já enviada (`200`), e a execução segue pelo ramo `paid` ou
-          `unpaid` do passo `wait_payment`.
-
-        Corpo de até 64 KB. Guia completo em
-        [Link da automação e pagamento](/automacoes-webhook).
-      security: []
-      parameters:
-        - in: path
-          name: token
-          required: true
-          schema: { type: string }
-          description: Token do link (`ara_hook_...`), copiado da tela da automação ou do campo `hook.url`.
-        - in: header
-          name: X-Arara-Signature
-          required: false
-          schema: { type: string }
-          description: Assinatura do corpo. Obrigatória quando a assinatura do link está ligada.
-        - in: header
-          name: Idempotency-Key
-          required: false
-          schema: { type: string }
-          description: Evita iniciar a mesma execução duas vezes. Use o id do evento no seu sistema (ex. o número do pedido).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              oneOf:
-                - $ref: '#/components/schemas/HookStartRequest'
-                - $ref: '#/components/schemas/HookPaymentUpdateRequest'
-            examples:
-              iniciar:
-                summary: Iniciar com cobrança por Pix
-                value:
-                  phone: '5511999999999'
-                  variables: { nome: Maria }
-                  charge:
-                    referenceId: pedido-1042
-                    method: pix
-                    pixCode: 000201...
-                    pixKey: '39580525000189'
-                    pixKeyType: CNPJ
-                    merchantName: Loja Exemplo
-                    amountCents: 5990
-                    description: Plano mensal
-              pagamento:
-                summary: Avisar que pagou
-                value:
-                  referenceId: pedido-1042
-                  status: paid
-      responses:
-        '200':
-          description: Pagamento atualizado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HookPaymentUpdated'
-              example:
-                referenceId: pedido-1042
-                status: paid
-                cardUpdated: true
-                runResumed: true
-        '202':
-          description: Execução iniciada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HookStarted'
-              example:
-                runId: 7c1d2e90-4b3a-4c8e-9f21-5a6b7c8d9e01
-                status: started
-        '400':
-          description: '`HOOK_PAYLOAD_INVALID`, `INVALID_CHARGE` ou `INVALID_CHARGE_STATUS`.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: '`HOOK_SIGNATURE_INVALID`: assinatura ausente ou errada com a assinatura ligada.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: '`HOOK_SETTLEMENT_SIGNATURE_REQUIRED`: a baixa de pagamento exige a assinatura ligada.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: '`HOOK_NOT_FOUND` (token inexistente ou trocado) ou `CHARGE_NOT_FOUND`.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: '`AUTOMATION_INACTIVE` (automação desligada), `CHARGE_AMOUNT_MISMATCH` ou `CHARGE_ALREADY_SETTLED`.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '413':
-          description: '`HOOK_PAYLOAD_TOO_LARGE`: corpo acima de 64 KB.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Limite de chamadas do link. Respeite `Retry-After`.
-          headers:
-            Retry-After:
-              schema: { type: integer }
-              description: Segundos a aguardar antes de tentar de novo.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
 
   # ---------------------- SMART LINKS ----------------------
   /v1/smart-links/whatsapp:
@@ -3064,164 +2698,6 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '429': {$ref: '#/components/responses/RateLimited'}
 
-  # ---------------------- RECUPERAÇÃO ----------------------
-  /v1/recovery/endpoint:
-    get:
-      tags: [Recuperação]
-      operationId: getRecoveryEndpoint
-      summary: Consultar endpoint de recuperação
-      description: 'Devolve o `hmacSecret`: trate como segredo. Permissão: `ADMIN`.'
-      responses:
-        '200':
-          description: Endpoint
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RecoveryEndpointResponse'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-    patch:
-      tags: [Recuperação]
-      operationId: patchRecoveryEndpoint
-      summary: Ativar ou desativar endpoint
-      description: 'Liga ou desliga o recebimento de eventos de recuperação. Permissão: `ADMIN`.'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                active: { type: boolean }
-      responses:
-        '200':
-          description: Endpoint
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RecoveryEndpointResponse'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/recovery/endpoint/regenerate:
-    post:
-      tags: [Recuperação]
-      operationId: regenerateRecoveryEndpoint
-      summary: Gerar novo segredo
-      description: 'Troca o segredo HMAC do endpoint. O segredo antigo para de valer na hora. Permissão: `ADMIN`.'
-      responses:
-        '200':
-          description: Endpoint
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RecoveryEndpointResponse'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/recovery/events:
-    get:
-      tags: [Recuperação]
-      operationId: listRecoveryEvents
-      summary: Listar eventos de recuperação
-      description: 'Configuração de cada tipo de evento de recuperação (template, espera, ativo). Permissão: `ADMIN`.'
-      responses:
-        '200':
-          description: Configurações
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RecoveryEventsListResponse'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/recovery/events/{eventType}:
-    put:
-      tags: [Recuperação]
-      operationId: upsertRecoveryEventConfig
-      summary: Configurar evento de recuperação
-      description: |
-        Deixar ativa conta contra o limite de automações do plano
-        (`PLAN_LIMIT_REACHED`). Permissão: `ADMIN`.
-      parameters:
-        - in: path
-          name: eventType
-          required: true
-          schema: { type: string }
-          description: 'Ex.: `cart.abandoned`, `pix.created`, `payment.failed`.'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RecoveryEventConfigPatchRequest'
-      responses:
-        '200':
-          description: Configuração
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RecoveryEventConfigResponse'
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /v1/recovery/events/{eventType}/test:
-    post:
-      tags: [Recuperação]
-      operationId: testRecoveryEvent
-      summary: Testar evento de recuperação
-      description: |
-        Envia mensagem real para o telefone do usuário dono da chave.
-        Permissão: `ADMIN`.
-      parameters:
-        - in: path
-          name: eventType
-          required: true
-          schema: { type: string }
-      responses:
-        '200':
-          description: Resultado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RecoveryIngestResult'
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
-  /webhook/cart:
-    post:
-      tags: [Recuperação]
-      operationId: cartAbandonedWebhook
-      deprecated: true
-      summary: Enviar carrinho abandonado (legado)
-      description: |
-        Rota anterior ao endpoint de recuperação. Para integrações novas use
-        `/v1/recovery/*`. Permissão: `WEBHOOKS_MANAGE`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CartAbandonedWebhookRequest'
-      responses:
-        '202':
-          description: Aceito
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CartAbandonedWebhookResponse'
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '429': {$ref: '#/components/responses/RateLimited'}
-
   # ---------------------- CONTA ----------------------
   /auth/me:
     get:
@@ -3327,13 +2803,6 @@ components:
     CampaignId:
       in: path
       name: id
-      required: true
-      schema: { type: string, format: uuid }
-      description: ID da campanha.
-
-    CampaignIdPath:
-      in: path
-      name: campaignId
       required: true
       schema: { type: string, format: uuid }
       description: ID da campanha.
@@ -3619,13 +3088,6 @@ components:
             $ref: '#/components/schemas/Error'
           example:
             error: {code: AUTOMATION_TRIGGER_INVALID, message: Gatilho inválido., details: {}}
-
-    HookUnavailable:
-      description: '`HOOK_UNAVAILABLE_FOR_TRIGGER`: só automação com gatilho `webhook` tem link próprio.'
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
 
   schemas:
     # ---------- Erros ----------
@@ -4544,22 +4006,7 @@ components:
         buttons:
           description: Botões no formato do provedor (pode vir `null`).
 
-    CreateLibraryTemplateRequest:
-      type: object
-      required: [name, libraryTemplateName]
-      properties:
-        name:
-          type: string
-          description: Nome do seu template.
-        libraryTemplateName:
-          type: string
-          description: '`elementName` do item da biblioteca.'
-        languageCode:
-          type: string
-          default: pt_BR
-
     # ---------- Campaigns ----------
-          description: Idioma do item da biblioteca.
 
     CampaignStatus:
       type: string
@@ -4567,7 +4014,7 @@ components:
       description: |
         - `SCHEDULED`: agendada, aguardando o horário.
         - `INGESTING`: processando contatos e enfileirando envios.
-        - `AB_TESTING`: teste A/B em andamento.
+        - `AB_TESTING`: só em campanhas antigas.
         - `COMPLETED`: todos os contatos processados.
         - `COMPLETED_WITH_ERRORS`: processada, com contatos bloqueados.
         - `FAILED`: falha geral no processamento.
@@ -4582,7 +4029,7 @@ components:
           description: Nome interno da campanha.
         templateName:
           type: string
-          description: Nome ou ID do template aprovado. Com `abTest`, é a variante A.
+          description: Nome ou ID do template aprovado.
         sender:
           type: string
           nullable: true
@@ -4593,8 +4040,6 @@ components:
           items:
             $ref: '#/components/schemas/CampaignContactRequest'
           description: Destinatários, no mínimo 1.
-        abTest:
-          $ref: '#/components/schemas/CampaignAbConfig'
         scheduledAt:
           type: string
           format: date-time
@@ -4614,37 +4059,6 @@ components:
           default: []
           items: { type: string }
           description: Variáveis posicionais do template, em **array** (`["João", "30"]`), não em objeto.
-
-    CampaignAbConfig:
-      type: object
-      required: [variantBTemplateName]
-      properties:
-        variantBTemplateName:
-          type: string
-          description: Template da variante B.
-        metric:
-          type: string
-          enum: [DELIVERED, READ, CLICKED, CONVERTED]
-          default: CLICKED
-          description: Métrica que decide a vencedora.
-        samplePct:
-          type: integer
-          default: 20
-          description: Porcentagem dos contatos que entra no teste. O restante espera a vencedora.
-        splitPct:
-          type: integer
-          minimum: 1
-          maximum: 99
-          default: 50
-          description: Divisão entre A e B dentro da amostra, de 1 a 99.
-        decisionWindowMinutes:
-          type: integer
-          default: 240
-          description: Minutos até decidir a vencedora.
-        autopilot:
-          type: boolean
-          default: true
-          description: Envia o restante pela vencedora automaticamente.
 
     CampaignResponse:
       type: object
@@ -4742,14 +4156,14 @@ components:
           description: Cliques em smart links da campanha.
         convertedCount:
           type: integer
-          description: Conversões atribuídas por smart links.
+          description: Conversões de campanhas antigas. O registro de conversão saiu, então não sobe mais.
         convertedValue: { type: number }
         replyCount:
           type: integer
           description: Conversas originadas pela campanha.
         holdoutCount:
           type: integer
-          description: Contatos aguardando a vencedora do A/B.
+          description: Só em campanhas antigas. Zero nas novas.
         blockedCount:
           type: integer
           description: Contatos bloqueados no envio (opt-out, número inválido, limite de frequência).
@@ -4869,88 +4283,6 @@ components:
         unitPrice: { type: number }
         metaCostUnit: { type: number }
         subtotal: { type: number }
-
-    CreateAbTestRequest:
-      type: object
-      required: [variantATemplateName, variantBTemplateName, metric]
-      properties:
-        variantATemplateName: { type: string }
-        variantBTemplateName: { type: string }
-        metric:
-          type: string
-          enum: [DELIVERED, READ, CLICKED, CONVERTED]
-        samplePct:
-          type: integer
-          default: 20
-        splitPct:
-          type: integer
-          minimum: 1
-          maximum: 99
-          default: 50
-        decisionWindowMinutes:
-          type: integer
-          default: 240
-        autopilot:
-          type: boolean
-          default: false
-
-          description: Nesta rota o padrão é `false`.
-
-    ForceWinnerRequest:
-      type: object
-      required: [winner]
-      properties:
-        winner:
-          type: string
-          enum: [A, B]
-
-    AbTestResponse:
-      type: object
-      required: [variantATemplateName, variantBTemplateName, metric, samplePct, splitPct, decisionWindowMinutes, autopilot]
-      properties:
-        id:
-          type: string
-          format: uuid
-          nullable: true
-        campaignId:
-          type: string
-          format: uuid
-          nullable: true
-        variantATemplateName: { type: string }
-        variantBTemplateName: { type: string }
-        metric: { type: string }
-        samplePct: { type: integer }
-        splitPct: { type: integer }
-        decisionWindowMinutes: { type: integer }
-        autopilot: { type: boolean }
-        winner:
-          type: string
-          nullable: true
-          enum: [A, B]
-        decidedAt:
-          type: string
-          format: date-time
-          nullable: true
-        decidedReason:
-          type: string
-          nullable: true
-        pValue:
-          type: number
-          nullable: true
-        relativeLiftPct:
-          type: number
-          nullable: true
-        variantAMetricsJson:
-          type: string
-          nullable: true
-          description: JSON serializado em string.
-        variantBMetricsJson:
-          type: string
-          nullable: true
-        createdAt:
-          type: string
-          format: date-time
-          nullable: true
 
     # ---------- Contacts ----------
     ContactRequest:
@@ -5794,81 +5126,6 @@ components:
           nullable: true
           description: '`INSUFFICIENT_FUNDS` ou `FAILED` no lote.'
 
-    # ---------- Recovery ----------
-    RecoveryEndpointResponse:
-      type: object
-      required: [code, hmacSecret, active, url]
-      properties:
-        code: { type: string }
-        hmacSecret:
-          type: string
-          description: Segredo HMAC da ingestão. Trate como senha.
-        active: { type: boolean }
-        url:
-          type: string
-          description: URL pública de ingestão (`.../l/{code}`).
-
-    RecoveryEventConfigResponse:
-      type: object
-      required: [eventType, active]
-      properties:
-        eventType: { type: string }
-        templateId:
-          type: string
-          format: uuid
-          nullable: true
-        templateName:
-          type: string
-          nullable: true
-        active: { type: boolean }
-        lastTriggeredAt:
-          type: string
-          format: date-time
-          nullable: true
-        templateStatus:
-          type: string
-          nullable: true
-        rejectionReason:
-          type: string
-          nullable: true
-
-    RecoveryEventConfigPatchRequest:
-      type: object
-      properties:
-        templateId:
-          type: string
-          format: uuid
-          nullable: true
-        active:
-          type: boolean
-          nullable: true
-        variableMapping:
-          type: object
-          nullable: true
-          additionalProperties: { type: string }
-
-    RecoveryEventsListResponse:
-      type: object
-      required: [data]
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/RecoveryEventConfigResponse'
-
-    RecoveryIngestResult:
-      type: object
-      required: [ingestId, status]
-      properties:
-        ingestId: { type: string }
-        status: { type: string }
-        reason:
-          type: string
-          nullable: true
-        messageId:
-          type: string
-          nullable: true
-
     # ---------- Dashboard ----------
     DashboardMessageItem:
       type: object
@@ -5949,43 +5206,6 @@ components:
             mode:
               type: string
               example: LIVE
-
-    # ---------- Legacy ----------
-    CartAbandonedWebhookRequest:
-      type: object
-      required: [event, phone, checkout_url]
-      properties:
-        event:
-          type: string
-          enum: [cart.abandoned, payment.failed, pix.created, boleto.due]
-        name:
-          type: string
-          nullable: true
-        phone: { type: string }
-        total:
-          type: number
-          nullable: true
-        checkout_url: { type: string }
-        minutes_without_payment:
-          type: integer
-          nullable: true
-        pix_qr_code:
-          type: string
-          nullable: true
-          description: Obrigatório quando `event = pix.created`.
-
-    CartAbandonedWebhookResponse:
-      type: object
-      required: [status, received_at]
-      properties:
-        status: { type: string }
-        message_id:
-          type: string
-          format: uuid
-          nullable: true
-        received_at:
-          type: string
-          format: date-time
 
     # ---------- Health ----------
     HealthResponse:
@@ -6272,9 +5492,10 @@ components:
           type: string
           enum: [webhook, cart.abandoned, payment.failed, tag.applied, conversation.started, button.replied, charge.paid, charge.expired]
           description: |
-            Gatilho que coloca um contato na automação. `webhook` é o link
-            próprio da automação; `cart.abandoned` e `payment.failed` vêm da
-            recuperação de receita; os demais são eventos internos da Arara.
+            Gatilho que coloca um contato na automação. `webhook`,
+            `cart.abandoned` e `payment.failed` ainda podem aparecer em
+            automações antigas, mas não disparam mais. Os demais são eventos
+            internos da Arara.
         triggerConfig:
           type: object
           nullable: true
@@ -6286,30 +5507,6 @@ components:
           description: Passos, na ordem de execução. A lista inteira é reescrita a cada `POST` ou `PUT`.
           items:
             $ref: '#/components/schemas/AutomationStep'
-
-    AutomationHook:
-      type: object
-      required: [url, signatureEnabled, hasSecret]
-      properties:
-        url:
-          type: string
-          description: Link próprio da automação (`https://api.ararahq.com/hooks/a/ara_hook_...`).
-        signatureEnabled: { type: boolean }
-        hasSecret:
-          type: boolean
-          description: Diz só se o segredo existe. O valor nunca volta em leitura.
-
-    AutomationHookSignature:
-      type: object
-      required: [url, signatureEnabled, hasSecret]
-      properties:
-        url: { type: string }
-        signatureEnabled: { type: boolean }
-        hasSecret: { type: boolean }
-        secret:
-          type: string
-          nullable: true
-          description: Segredo da assinatura. Vem preenchido uma única vez, na resposta de quem ligou.
 
     Automation:
       type: object
@@ -6340,19 +5537,10 @@ components:
             inFlight: { type: integer, format: int64 }
             completed: { type: integer, format: int64 }
             stopped: { type: integer, format: int64 }
-        webhookUrl:
-          type: string
-          nullable: true
-          description: URL que o seu sistema precisa chamar, quando o gatilho depende disso.
-        hook:
-          allOf:
-            - $ref: '#/components/schemas/AutomationHook'
-          nullable: true
-          description: Só no gatilho `webhook`.
       example:
         id: 3d5a1f0c-6b2e-4c8d-9a41-0e1f2a3b4c5d
-        name: Lembrete de carrinho
-        trigger: cart.abandoned
+        name: Lembrete de renovação
+        trigger: tag.applied
         triggerConfig: null
         active: false
         steps:
@@ -6366,8 +5554,6 @@ components:
               variables: [nome]
         costPerRunBrl: 0.38
         stats: { runsLast30Days: 0, inFlight: 0, completed: 0, stopped: 0 }
-        webhookUrl: null
-        hook: null
 
     AutomationCatalog:
       type: object
@@ -6472,64 +5658,3 @@ components:
             $ref: '#/components/schemas/AutomationRunEvent'
         pagination:
           $ref: '#/components/schemas/Pagination'
-
-    HookStartRequest:
-      type: object
-      required: [phone]
-      title: Iniciar execução
-      properties:
-        phone:
-          type: string
-          description: Telefone do cliente, com DDI.
-          example: '5511999999999'
-        variables:
-          type: object
-          nullable: true
-          additionalProperties: { type: string }
-          description: Variáveis da execução, usadas como `{{nome}}` nos passos.
-        charge:
-          type: object
-          nullable: true
-          additionalProperties: true
-          description: |
-            Cobrança que o passo de cobrança da automação vai enviar.
-            `referenceId` é o seu número da cobrança: é com ele que você avisa o
-            pagamento depois. Campos em [Link da automação e pagamento](/automacoes-webhook).
-
-    HookPaymentUpdateRequest:
-      type: object
-      required: [referenceId, status]
-      title: Atualizar pagamento
-      properties:
-        referenceId:
-          type: string
-          description: O mesmo `charge.referenceId` enviado ao iniciar.
-        status:
-          type: string
-          description: 'Novo estado da cobrança, ex.: `paid`.'
-          example: paid
-
-    HookStarted:
-      type: object
-      required: [status]
-      properties:
-        runId:
-          type: string
-          format: uuid
-          nullable: true
-        status:
-          type: string
-          example: started
-
-    HookPaymentUpdated:
-      type: object
-      required: [referenceId, status, cardUpdated, runResumed]
-      properties:
-        referenceId: { type: string }
-        status: { type: string }
-        cardUpdated:
-          type: boolean
-          description: '`true` quando a janela de 24h permitiu atualizar o cartão no WhatsApp.'
-        runResumed:
-          type: boolean
-          description: '`true` quando havia uma execução esperando esse pagamento.'

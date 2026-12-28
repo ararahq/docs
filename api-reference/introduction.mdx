@@ -51,12 +51,12 @@ No envio de mensagem a API também aceita `5511999999999` e `whatsapp:+551199999
 | Conversas | `GET /v1/conversations`, `POST /v1/conversations/reply`, `POST /v1/conversations/window-status` | [Mensagens](/api-reference/messages#endpoints) |
 | Mídia | `POST /v1/media/upload` | [Mensagens](/api-reference/messages#endpoints) |
 | Templates | `/v1/templates`, `/v1/templates/library`, `/v1/templates/sync` | [Templates](/api-reference/templates) |
-| Campanhas | `/v1/campaigns`, `/v1/campaigns/estimate`, `/v1/campaigns/{id}/ab-test` | [Campanhas](/api-reference/campaigns) |
+| Campanhas | `/v1/campaigns`, `/v1/campaigns/estimate` | [Campanhas](/api-reference/campaigns) |
 | Contatos, opt-out e LGPD | `/v1/contacts`, `/v1/opt-outs`, `/v1/contacts/{phone}/lgpd` | [Contatos](/api-reference/contacts) |
 | Identidade da chave | `GET /auth/me`, `GET /auth/me/organizations` | [Identidade](/api-reference/auth) |
 | Formulários | `/v1/flows` | [Formulários](/flows) |
 | Automações | `/v1/automations` | [Automações pela API](/automacoes-api) |
-| Smart links, números, carteira, preços, perfil comercial, recuperação | `/v1/smart-links/whatsapp`, `/v1/organizations/me/numbers`, `/dashboard/wallet/balance`, `/v1/pricing/current`, `/v1/recovery/*` | [Smart Links](/smart-links), [números](/numbers), [preços e carteira](/concepts/pricing), [recuperação](/recovery) |
+| Smart links, números, carteira, preços, perfil comercial | `/v1/smart-links/whatsapp`, `/v1/organizations/me/numbers`, `/dashboard/wallet/balance`, `/v1/pricing/current` | [Smart Links](/smart-links), [números](/numbers), [preços e carteira](/concepts/pricing) |
 
 Gestão de chaves, pagamentos e perfil pessoal são operações do painel e não aceitam chave de API.
 
@@ -194,7 +194,6 @@ X-RateLimit-Remaining: 0
 | `429 RATE_LIMIT_EXCEEDED` | Sim, junto com `X-RateLimit-Remaining`. |
 | `429 SEND_RATE_LIMITED` | Sim. |
 | `429 BATCH_BUSY` | Sim. |
-| `429 RECOVERY_RATE_LIMITED` | Sim, 60 segundos. |
 | `429` nos hooks de automação | Sim. |
 | `429 MARKETING_FREQUENCY_EXCEEDED` | Não. Esperar não resolve: o contato já recebeu marketing demais na janela. |
 | `503 SEND_TEMPORARILY_UNAVAILABLE` | Sim. |

@@ -20,7 +20,6 @@ Esta página reúne as regras de criação, o que costuma reprovar e como manter
 |---|---|
 | Dashboard | [app.ararahq.com](https://app.ararahq.com), seção **Templates**. |
 | API | `POST /v1/templates`, como no exemplo abaixo. |
-| Biblioteca da Meta | `POST /v1/templates/library`: templates UTILITY da Meta que já nascem aprovados. Disponível para contas com número conectado ativo. |
 | MCP | Ferramenta `create_template` do [MCP](/mcp-server). |
 | Gerenciador da Meta | Template criado direto na Meta entra na Arara com `POST /v1/templates/sync`. |
 
@@ -54,18 +53,11 @@ A resposta é `201 Created`, com o template e o status atual no provedor (`provi
 | `samples` | Um exemplo por variável: `{ "1": "João" }`. |
 | `carouselCards` | Cards do carrossel (`mediaUrl`, `body`, `buttons`). |
 
-Para criar a partir da biblioteca da Meta:
+Para ver os modelos que a Meta já oferece prontos:
 
 ```bash
-# Listar templates da biblioteca
 curl "https://api.ararahq.com/v1/templates/library?languageCode=pt_BR" \
   -H "Authorization: Bearer ara_live_xxx"
-
-# Criar a partir de um template da biblioteca
-curl -X POST https://api.ararahq.com/v1/templates/library \
-  -H "Authorization: Bearer ara_live_xxx" \
-  -H "Content-Type: application/json" \
-  -d '{ "name": "confirmacao_pedido", "libraryTemplateName": "<nome_do_template>", "languageCode": "pt_BR" }'
 ```
 
 ## As 3 categorias e quando usar cada

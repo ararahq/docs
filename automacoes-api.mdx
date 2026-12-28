@@ -4,7 +4,7 @@ description: 'Crie, edite, ligue e acompanhe automações sem abrir o dashboard:
 keywords: ['automação', 'api', 'automations', 'lifecycle', 'permissão', 'AUTOMATIONS_MANAGE', 'pricing', 'runs']
 ---
 
-Uma automação é uma sequência de passos que roda sozinha para cada contato que entra por um gatilho: mensagem, espera, condição, etiqueta, pergunta com ramificação ou espera de pagamento. Esta página é o ciclo de vida pela API; para o passo `question` e o link de webhook com `wait_payment`, veja [Automações com resposta](/automacoes-com-resposta) e [Link da automação e pagamento](/automacoes-webhook).
+Uma automação é uma sequência de passos que roda sozinha para cada contato que entra por um gatilho: mensagem, espera, condição, etiqueta, pergunta com ramificação ou espera de pagamento. Esta página é o ciclo de vida pela API; para o passo `question`, veja [Automações com resposta](/automacoes-com-resposta).
 
 ## Autenticação
 
@@ -39,7 +39,7 @@ curl "https://api.ararahq.com/v1/automations/{id}" \
   -H "Authorization: Bearer $ARARA_API_KEY"
 ```
 
-Traz os mesmos campos da listagem, com `stats` (execuções, em andamento, concluídas, paradas) e, no gatilho `webhook`, o objeto `hook` (`url`, `signatureEnabled`, `hasSecret`).
+Traz os mesmos campos da listagem, com `stats` (execuções, em andamento, concluídas, paradas).
 
 ### Criar
 
@@ -49,7 +49,7 @@ curl -X POST https://api.ararahq.com/v1/automations \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Lembrete de renovação",
-    "trigger": "cart.abandoned",
+    "trigger": "tag.applied",
     "steps": [
       { "type": "wait", "config": { "minutes": 60 } },
       { "type": "message", "config": { "templateId": "0b8f6c1e-7a52-4a1b-9a0e-3f2d6c9e1a44", "variables": ["nome"] } }
@@ -71,7 +71,7 @@ curl -X PUT https://api.ararahq.com/v1/automations/{id} \
 `PUT` substitui a automação inteira: nome, gatilho e a lista de passos. Não existe patch parcial, mande sempre o objeto completo, do jeito que `GET /v1/automations/{id}` devolveu.
 
 <Warning>
-Salvar uma automação que está **ligada** para quem está no meio de uma execução parada, esperando resposta de uma [`question`](/automacoes-com-resposta) ou o pagamento de um [`wait_payment`](/automacoes-webhook), **encerra essa execução**, com `stoppedReason: "automação editada"`. Quem já recebeu a primeira mensagem some da sequência; ela não continua com a versão antiga nem pula para a nova no meio. Editar automações ativas com gente esperando é uma operação com efeito colateral real, não um ajuste de rascunho.
+Salvar uma automação que está **ligada** para quem está no meio de uma execução parada, esperando resposta de uma [`question`](/automacoes-com-resposta) ou o pagamento de um [`wait_payment`](#o-passo-wait_payment), **encerra essa execução**, com `stoppedReason: "automação editada"`. Quem já recebeu a primeira mensagem some da sequência; ela não continua com a versão antiga nem pula para a nova no meio. Editar automações ativas com gente esperando é uma operação com efeito colateral real, não um ajuste de rascunho.
 </Warning>
 
 ### Ligar e desligar
@@ -110,18 +110,17 @@ Os dois endpoints, o formato de resposta e as tabelas de `status` e `kind` estã
 
 | `trigger` | Precisa de `triggerConfig`? | Quando dispara |
 |---|---|---|
-| `webhook` | Não | `POST` no [link próprio da automação](/automacoes-webhook). |
-| `cart.abandoned` | Não | Evento de [recuperação](/recovery) do seu e-commerce. |
-| `payment.failed` | Não | Evento de recuperação de pagamento falho. |
 | `tag.applied` | Não | Um contato ganhou uma etiqueta (tela, API ou outra automação). |
 | `conversation.started` | Não | Primeira mensagem de alguém que nunca falou com a organização. |
 | `button.replied` | **Sim** | Cliente tocou um botão com o `id` configurado. Ver [Gatilho: toque num botão](/automacoes-com-resposta#gatilho-toque-num-botão). |
 | `charge.paid` | Não | Qualquer cobrança da organização foi paga. |
 | `charge.expired` | Não | Uma cobrança venceu sem pagamento. |
 
+Os gatilhos `webhook`, `cart.abandoned` e `payment.failed` podem aparecer em automações antigas, mas não disparam mais.
+
 Só `button.replied` exige `triggerConfig`, com `{ "replyId": "...", "templateName?": "..." }`. Os demais ignoram o campo. Gatilho inexistente é recusado com `400 AUTOMATION_TRIGGER_INVALID`; `triggerConfig` inválido em `button.replied` (sem `replyId`), com `400 AUTOMATION_TRIGGER_CONFIG_INVALID`.
 
-`GET /v1/automations/catalog` devolve a mesma lista de gatilhos e tipos de passo que o dashboard usa para montar os seletores, útil para validar no seu lado antes de mandar.
+`GET /v1/automations/catalog` devolve os gatilhos e tipos de passo que o dashboard usa para montar os seletores, útil para validar no seu lado antes de mandar.
 
 ## Tipos de passo (`steps[].type`)
 
@@ -132,13 +131,34 @@ Só `button.replied` exige `triggerConfig`, com `{ "replyId": "...", "templateNa
 | `condition` | `{ "tag": "..." }`. Segue só se o contato **ainda não tem** a etiqueta; se tiver, a sequência para. | Não |
 | `tag` | `{ "tag": "..." }`. Aplica a etiqueta no contato. | Não |
 | `question` | Pergunta com opções. Ver [Automações com resposta](/automacoes-com-resposta#config). | Sim, uma chave de `branches` por opção, mais `__timeout` e `__other`. |
-| `wait_payment` | `{ "timeoutMinutes": N, "referenceId?": "..." }`. Ver [Link da automação e pagamento](/automacoes-webhook#o-passo-wait_payment). | Sim, `paid` e `unpaid`. |
+| `wait_payment` | `{ "timeoutMinutes": N, "referenceId?": "..." }`. Ver [O passo `wait_payment`](#o-passo-wait_payment). | Sim, `paid` e `unpaid`. |
 
 `PUT` e `POST` reescrevem a lista de passos inteira a cada chamada: não existe id de passo estável entre versões, então não dá para editar um passo isolado.
 
+## O passo `wait_payment`
+
+"Esperar pagamento". Para a execução até a cobrança ter um resultado, ou até o prazo acabar.
+
+| Campo | Regra |
+|---|---|
+| `config.timeoutMinutes` | Prazo de espera, de `1` a `43200` (30 dias). |
+| `config.referenceId` | Sem ele, vale a cobrança mais recente da execução, e a automação precisa ter antes um passo que cobra. |
+| `branches` | Duas chaves reservadas: `paid` e `unpaid`. |
+
+| Chave | Quando a execução segue por ela |
+|---|---|
+| `paid` | A cobrança foi paga. |
+| `unpaid` | O prazo acabou, ou a cobrança ficou `failed`, `canceled` ou `expired`. |
+
+A baixa da cobrança vem do painel, de um `charge_status` ou do `PUT /v1/charges/{id}/status` (ver [Cobranças](/cobrancas)). Se a cobrança já está paga quando a execução chega no passo, ela vai direto para `paid`.
+
+Enquanto a execução espera, as mensagens do cliente seguem o caminho normal (Brain ou caixa de entrada). O passo não consome as respostas, diferente do [`question`](/automacoes-com-resposta).
+
+No histórico, a execução fica com status `WAITING_PAYMENT` e gera os eventos `PAYMENT_WAITING`, `PAYMENT_CONFIRMED` e `PAYMENT_NOT_CONFIRMED`.
+
 ## Exemplo completo: pergunta com dois caminhos
 
-Uma automação com uma única chamada `POST`: pergunta se o cliente quer Pix ou boleto, cobra por Pix num caminho e etiqueta no outro, liga, e depois confere uma execução.
+Uma automação com uma única chamada `POST`: pergunta se o cliente quer Pix ou boleto, manda as instruções do Pix num caminho e etiqueta no outro, liga, e depois confere uma execução.
 
 ```bash
 curl -X POST https://api.ararahq.com/v1/automations \
@@ -146,7 +166,7 @@ curl -X POST https://api.ararahq.com/v1/automations \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Como você quer pagar?",
-    "trigger": "payment.failed",
+    "trigger": "tag.applied",
     "steps": [
       {
         "type": "question",
@@ -166,16 +186,7 @@ curl -X POST https://api.ararahq.com/v1/automations \
               "type": "message",
               "config": {
                 "templateId": "0b8f6c1e-7a52-4a1b-9a0e-3f2d6c9e1a44",
-                "variables": ["nome"],
-                "charge": {
-                  "referenceId": "pedido-{{order_id}}",
-                  "description": "{{product}}",
-                  "amountCents": "{{amount_cents}}",
-                  "pixCode": "{{pix_code}}",
-                  "pixKey": "39580525000189",
-                  "pixKeyType": "CNPJ",
-                  "merchantName": "Loja Exemplo"
-                }
+                "variables": ["nome"]
               }
             }
           ],
@@ -255,7 +266,7 @@ Veja a [lista de erros](/erros) para os códigos genéricos (autenticação, pla
   <Card title="Automações com resposta" icon="comments" href="/automacoes-com-resposta">
     O passo `question`, ramificação e reconhecimento de resposta.
   </Card>
-  <Card title="Link da automação e pagamento" icon="link" href="/automacoes-webhook">
-    Gatilho `webhook`, `wait_payment` e assinatura HMAC do link.
+  <Card title="Cobranças" icon="receipt" href="/cobrancas">
+    Cartão de cobrança no WhatsApp.
   </Card>
 </CardGroup>

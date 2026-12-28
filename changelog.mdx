@@ -1,17 +1,27 @@
 ---
 title: 'Changelog da API, SDKs, CLI e MCP'
 sidebarTitle: 'Changelog'
-description: 'Mudanças notáveis na API, SDKs, CLI e MCP. SemVer adotado em todos os SDKs. Breaking changes anunciadas com 6 meses de antecedência.'
+description: 'Mudanças notáveis na API, SDKs, CLI e MCP. SemVer adotado em todos os SDKs. Mudança que quebra uma função em uso é anunciada com 6 meses de antecedência.'
 keywords: ['changelog', 'releases', 'versão', 'updates', 'breaking changes']
 ---
 
 Histórico de mudanças significativas. Adotamos [SemVer](https://semver.org/lang/pt-BR/) em todos os SDKs.
 
 <Note>
-  **Política de breaking changes**: anunciadas com **≥ 6 meses de antecedência** via email, banner no dashboard e tag `deprecated` no SDK. Endpoints removidos só após período de sunset.
+  **Política de breaking changes**: mudança que quebra uma função em uso é anunciada com **≥ 6 meses de antecedência** via email, banner no dashboard e tag `deprecated` no SDK. Função que nenhuma conta usou nos últimos 30 dias pode sair antes disso, e a saída fica registrada aqui.
 </Note>
 
 ## Dezembro 2026
+
+### Funções removidas em 28/12/2026
+Nenhuma conta usou estas funções nos últimos 30 dias, então elas saem sem os 6 meses de aviso.
+
+- **Recuperação de venda e de carrinho**: `/v1/recovery/*` e `POST /webhook/cart`.
+- **Atribuição de conversão de link**: `/v1/conversions/*`.
+- **Link próprio da automação**: `POST /hooks/a/{token}` e a gestão do link e da assinatura. Os gatilhos `webhook`, `cart.abandoned` e `payment.failed` não disparam mais. No lugar, [aplique uma etiqueta no contato pela API](/api-reference/contacts) e use o gatilho `tag.applied`. As demais automações continuam.
+- **Teste A/B de campanha**: as rotas `ab-test` e o campo `abTest`, que agora é recusado com `400`. Nenhum teste estava em andamento, e os números das campanhas antigas continuam no relatório.
+- **Brain**: suíte de avaliação, versões da config, calibração, estimativa de custo, prévia do prompt, presets, fontes, uso, exportação, sugestão de resposta, ingestão de PDF e voz. Ligar, configurar, conhecimento e agentes continuam.
+- **Reativação de número**, **registro de auditoria do time**, **criação de template pela biblioteca da Meta** e **eventos do parceiro AbacatePay**. A consulta da biblioteca, `GET /v1/templates/library`, continua.
 
 ### API e MCP
 - **Horários da mensagem até o segundo**: `GET /v1/messages/{id}` e `GET /v1/contacts/{phone}/messages` devolvem `times`, com pedido, envio, entrega, leitura, falha e recebimento em ISO 8601 UTC. No MCP 6.2.0, `check_status` mostra esses horários em Brasília e `read_conversation` traz os de cada mensagem.

@@ -190,8 +190,6 @@ Outras operações no mesmo recurso:
 | `PATCH /v1/organizations/me/numbers/{id}` | Atualiza `name`, `alias`, `description` e `isDefault` |
 | `DELETE /v1/organizations/me/numbers/{id}` | Desativa o número. Número padrão com outros ativos responde `409 DEFAULT_NUMBER_CANNOT_BE_DELETED` |
 | `GET /v1/organizations/me/numbers/requests` | Lista pedidos de número novo e o status de cada um |
-| `GET /v1/organizations/me/numbers/reactivatable` | Números suspensos por cobrança que podem ser religados |
-| `POST /v1/organizations/me/numbers/{id}/reactivate` | Religa um número suspenso por cobrança |
 
 <Note>
   `GET` nessas rotas funciona com chave de leitura. `POST`, `PATCH` e `DELETE` exigem chave com permissão `ADMIN`.

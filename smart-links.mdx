@@ -119,7 +119,7 @@ Para contar cliques numa conversa, crie um link avulso no dashboard, em **Links*
 
 ## Em campanhas
 
-`POST /v1/campaigns` e `POST /v1/messages/batch` aplicam o encurtamento de template (botão `SMART_LINK` e variável) a cada contato. Numa campanha com teste A/B, os cliques nesses links alimentam a métrica `CLICKED`. Ver [Campanhas de marketing](/marketing).
+`POST /v1/campaigns` e `POST /v1/messages/batch` aplicam o encurtamento de template (botão `SMART_LINK` e variável) a cada contato. Os cliques aparecem no `clickedCount` da campanha. Ver [Campanhas de marketing](/marketing).
 
 ## Smart Link de WhatsApp
 
@@ -167,16 +167,13 @@ Resposta:
 
 O dashboard, em **Links**, junta links avulsos e links nascidos de campanha com a contagem de cliques. Pela API com chave `ara_live_`, a contagem está disponível para os Smart Links de WhatsApp (`clicks` e `/stats`).
 
-Smart Link de WhatsApp (`wa.me`) não gera webhook por clique. O evento [`message.link_clicked`](/webhooks/events#message-link_clicked) existe para outro caso: template com botão de link dinâmico que usa um link curto da Arara e leva o ID da mensagem no fim da URL. Ele sai uma vez por mensagem, no primeiro clique, e ignora cliques de robôs. Para medir venda, veja [Atribuição de conversão](/smart-links/attribution).
+Smart Link de WhatsApp (`wa.me`) não gera webhook por clique. O evento [`message.link_clicked`](/webhooks/events#message-link_clicked) existe para outro caso: template com botão de link dinâmico que usa um link curto da Arara e leva o ID da mensagem no fim da URL. Ele sai uma vez por mensagem, no primeiro clique, e ignora cliques de robôs.
 
 ## Próximos passos
 
 <CardGroup cols={2}>
-  <Card title="Atribuição de conversão" icon="bullseye" href="/smart-links/attribution">
-    Reporte vendas e ligue à mensagem que gerou.
-  </Card>
   <Card title="Campanhas de marketing" icon="bullhorn" href="/marketing">
-    Opt-in, frequência e teste A/B.
+    Opt-in, frequência e segmentação.
   </Card>
   <Card title="Mensagens" icon="message" href="/api-reference/messages">
     Campos de envio de `POST /v1/messages`.

@@ -1,8 +1,8 @@
 ---
 title: 'Campanhas de marketing no WhatsApp pela API'
 sidebarTitle: 'Campanhas de marketing'
-description: 'Opt-in, limite de frequência, teste A/B e como criar uma campanha de marketing no WhatsApp pela API da Arara sem derrubar a qualidade do número.'
-keywords: ['marketing whatsapp', 'campanha', 'a/b test', 'segmentação', 'opt-in', 'crm']
+description: 'Opt-in, limite de frequência e como criar uma campanha de marketing no WhatsApp pela API da Arara sem derrubar a qualidade do número.'
+keywords: ['marketing whatsapp', 'campanha', 'segmentação', 'opt-in', 'crm']
 ---
 
 WhatsApp não é email. Envio para quem não pediu gera bloqueio e denúncia, e isso derruba a qualidade do número. Esta página resume o que importa para rodar campanhas de marketing com a Arara.
@@ -33,9 +33,9 @@ O tier do número (limite de destinatários únicos por dia) é definido pela Me
 1. Segmente no seu CRM                    → exporte a lista
 2. Carregue contatos na Arara              → POST /v1/contacts/batch
 3. Crie o template MARKETING               → POST /v1/templates (aprovação da Meta)
-4. Crie a campanha, com A/B se quiser      → POST /v1/campaigns (abTest opcional)
+4. Crie a campanha                         → POST /v1/campaigns
 5. Acompanhe entrega e respostas           → webhooks message.status_updated e message.received
-6. Meça clique e conversão                 → Smart Links e conversões reportadas
+6. Meça o clique                           → Smart Links
 ```
 
 <CardGroup cols={2}>
@@ -46,7 +46,7 @@ O tier do número (limite de destinatários únicos por dia) é definido pela Me
     API de envio em massa.
   </Card>
   <Card title="Receita: Black Friday" icon="vial" href="/recipes/black-friday">
-    Campanha completa com teste A/B.
+    Campanha completa, do template ao atendimento.
   </Card>
 </CardGroup>
 
@@ -81,53 +81,13 @@ Template de marketing sofre limite de frequência por destinatário na Meta, e e
 - **Valor do cliente**: clientes de maior valor recebem atendimento humano; o restante recebe template.
 - **Horário**: mensagem de madrugada vira bloqueio.
 
-## Teste A/B
+## Criação
 
-O A/B vai junto na criação da campanha. `templateName` é a variante A e `abTest.variantBTemplateName` é a B:
-
-```bash
-curl -X POST https://api.ararahq.com/v1/campaigns \
-  -H "Authorization: Bearer $ARARA_API_KEY" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: blackfriday-2026-lote-1" \
-  -d '{
-    "name": "Black Friday 2026",
-    "templateName": "blackfriday_v1",
-    "contacts": [
-      { "to": "+5511999999999", "variables": ["João"] },
-      { "to": "+5521988887777", "variables": ["Maria"] }
-    ],
-    "abTest": {
-      "variantBTemplateName": "blackfriday_v2",
-      "metric": "CLICKED",
-      "samplePct": 20,
-      "splitPct": 50,
-      "decisionWindowMinutes": 240,
-      "autopilot": true
-    }
-  }'
-```
-
-| Campo | Default | Descrição |
-|---|---|---|
-| `metric` | `CLICKED` | `DELIVERED`, `READ`, `CLICKED` ou `CONVERTED` |
-| `samplePct` | `20` | % dos contatos que entra no teste |
-| `splitPct` | `50` | Divisão entre A e B dentro da amostra |
-| `decisionWindowMinutes` | `240` | Tempo até decidir a vencedora |
-| `autopilot` | `true` | Envia o restante com a vencedora automaticamente |
-
-`CLICKED` conta cliques nos links curtos das mensagens (botão `SMART_LINK` ou URL em variável). `CONVERTED` conta [conversões reportadas](/smart-links/attribution).
-
-Resultado e controle manual:
-
-- `GET /v1/campaigns/{campaignId}/ab-test` traz vencedora, `pValue`, `relativeLiftPct` e as métricas de cada variante.
-- `POST /v1/campaigns/{campaignId}/ab-test/winner` com `{ "winner": "A" }` força a vencedora.
-
-`POST /v1/campaigns` exige o header `Idempotency-Key` e um número conectado.
+`POST /v1/campaigns` exige o header `Idempotency-Key` e um número conectado. Campos e exemplos em [Campanhas](/api-reference/campaigns).
 
 ## Medindo resultado
 
-Links de mensagem saem como links curtos que registram cada clique, e a venda é ligada à mensagem quando o seu backend reporta a conversão. O que é um Smart Link e como usar está em [Smart Links](/smart-links). Para reportar vendas, veja [Atribuição de conversão](/smart-links/attribution).
+Links de mensagem saem como links curtos que registram cada clique. O que é um Smart Link e como usar está em [Smart Links](/smart-links).
 
 ## Quando não usar marketing no WhatsApp
 

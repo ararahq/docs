@@ -6,7 +6,7 @@ keywords: ['automação', 'pergunta', 'botões', 'ramificação', 'question', 'b
 
 O passo `question` envia uma pergunta com opções e espera o cliente responder. Cada opção tem o seu próprio caminho de passos, e existe um caminho para quem não respondeu e outro para quem respondeu outra coisa.
 
-O resto da automação continua igual: gatilho, passos em ordem, um contato por execução. Se você ainda não montou uma automação, comece pela [receita de carrinho abandonado](/recipes/abandoned-cart#passo-a-passo).
+O resto da automação continua igual: gatilho, passos em ordem, um contato por execução. Se você ainda não montou uma automação, comece pelas [automações pela API](/automacoes-api).
 
 ## Exemplo completo
 
@@ -94,7 +94,7 @@ As chaves de `branches` são o `id` de cada opção, mais duas reservadas:
 | `__timeout` | O cliente não respondeu dentro do prazo. |
 | `__other` | O cliente respondeu outra coisa duas vezes. |
 
-Os passos de um caminho têm o mesmo formato dos passos da raiz, inclusive outro `question` ou um [`wait_payment`](/automacoes-webhook#o-passo-wait_payment), que espera o pagamento de uma cobrança e segue por `paid` ou `unpaid`. Quando o caminho acaba, a execução termina. **Os caminhos não se juntam de novo**: o que precisa acontecer em todos eles vai repetido em cada um.
+Os passos de um caminho têm o mesmo formato dos passos da raiz, inclusive outro `question` ou um [`wait_payment`](/automacoes-api#o-passo-wait_payment), que espera o pagamento de uma cobrança e segue por `paid` ou `unpaid`. Quando o caminho acaba, a execução termina. **Os caminhos não se juntam de novo**: o que precisa acontecer em todos eles vai repetido em cada um.
 
 ### `config`
 
@@ -299,9 +299,6 @@ Para testar o modo `template`, o template com respostas rápidas precisa estar a
 <CardGroup cols={2}>
   <Card title="Automações pela API" icon="code" href="/automacoes-api">
     Criar, editar e ligar automações.
-  </Card>
-  <Card title="Link da automação e pagamento" icon="link" href="/automacoes-webhook">
-    Gatilho webhook e wait_payment.
   </Card>
   <Card title="Formulários" icon="list-check" href="/flows">
     Coletar vários dados de uma vez.

@@ -209,7 +209,7 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
   `{ "name": "snake_case", "category": "MARKETING|UTILITY|AUTHENTICATION", "language": "pt_BR", "body": "Oi {{1}}, pedido {{2}} pronto.", "headerType?": "text|media|document", "header?", "footer?", "buttons?": [{ "type": "QUICK_REPLY|URL|SMART_LINK|PHONE_NUMBER|COPY_CODE", "text", "url?", "phone?" }], "samples": { "1": "João", "2": "#123" }, "carouselCards?": [{ "mediaUrl", "body", "buttons?" }] }`
   Regras: exemplo obrigatório por variável; corpo não começa nem termina com variável; até 2 botões de link, 1 de telefone, texto de botão até 20 caracteres.
 - `GET /v1/templates` (paginado, `?name=&status=`) · `GET /v1/templates/{id}` · `GET /v1/templates/{id}/status` · `GET /v1/templates/{id}/analytics` · `DELETE /v1/templates/{id}`
-- `GET /v1/templates/library?languageCode=pt_BR` · `POST /v1/templates/library` `{ "name", "libraryTemplateName", "languageCode" }` — modelos UTILITY da Meta, já nascem aprovados
+- `GET /v1/templates/library?languageCode=pt_BR`: modelos UTILITY que a Meta já oferece prontos
 - `POST /v1/templates/sync` — importa templates criados direto no gerenciador da Meta
 - Status: `PENDING`, `APPROVED`, `REJECTED`, `PAUSED`, `DISABLED`. Só `APPROVED` envia.
 
@@ -217,7 +217,6 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 
 - `POST /v1/campaigns` — `{ "name", "templateName", "contacts": [{ "to": "+55...", "variables": [] }], "sender?" }` com header `Idempotency-Key` obrigatório — 200 `{ id, name, status, totalMessages, totalCost, scheduledAt }`, expande assíncrono. Sem o header a resposta hoje é `500 INTERNAL_SERVER_ERROR`, não `400`.
 - `GET /v1/campaigns` · `GET /v1/campaigns/{id}` · `GET /v1/campaigns/estimate` · `POST /v1/campaigns/{id}/cancel`
-- A/B: `POST /v1/campaigns/{id}/ab-test` · `GET /v1/campaigns/{id}/ab-test` · `POST /v1/campaigns/{id}/ab-test/winner`
 
 ## Contatos
 
@@ -264,12 +263,6 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 - `GET /v1/wallet/transactions` · `GET /v1/wallet/auto-recharge` · `PATCH /v1/wallet/auto-recharge`
 - Recarga e assinatura são feitas só pelo painel; não há rota de pagamento para chave de API.
 
-## Recuperação de receita (recovery)
-
-- `GET /v1/recovery/endpoint` · `PATCH /v1/recovery/endpoint` · `POST /v1/recovery/endpoint/regenerate` — endpoint de ingestão de eventos (carrinho abandonado, Pix pendente)
-- `GET /v1/recovery/events` · `PUT /v1/recovery/events/{eventType}` · `POST /v1/recovery/events/{eventType}/test`
-- `GET /v1/recovery/ingests` · `POST /v1/recovery/ingests/{id}/retry` · `GET /v1/recovery/stats`
-
 ## Smart Links
 
 - `POST /v1/smart-links/whatsapp` · `GET /v1/smart-links/whatsapp` · `PUT /v1/smart-links/whatsapp/{id}` · `GET /v1/smart-links/whatsapp/{id}/stats`
@@ -288,30 +281,22 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 - `GET /v1/charges?page&size&status&source&contactId&receiver&q` · `GET /v1/charges/{id}` · `PUT /v1/charges/{id}/status { status: PAID | CANCELED | FAILED }` (funciona com a janela fechada) · `GET /v1/charges/summary?days=30`. Status `PENDING | PAID | FAILED | CANCELED | EXPIRED` (`EXPIRED` automático quando `expiresAt` passa). Cobrança fica ligada ao contato; paga, atualiza total gasto, compras e última compra.
 - Webhooks `charge.sent | charge.paid | charge.failed | charge.canceled | charge.expired`, sem o código Pix nem o link.
 
-## Link da automação e pagamento
-
-- Automação com gatilho `webhook` tem link próprio: `POST https://api.ararahq.com/hooks/a/{token}`, sem API key (o token é a credencial). Regenerar: `POST /v1/automations/{id}/hook/regenerate`. Assinatura opcional: `PUT /v1/automations/{id}/hook/signature { enabled }` e header `X-Arara-Signature: sha256=<HMAC-SHA256 do corpo cru>`.
-- Iniciar: `{ phone, variables, charge: { referenceId, method: pix | link, pixCode, pixKey, pixKeyType, merchantName, paymentLink, amountCents, description, expiresAt } }`, header `Idempotency-Key` opcional. Responde 202 `{ runId, status: started | duplicate }`.
-- Atualizar pagamento no mesmo link: `{ referenceId, status: paid | failed | canceled | expired }`. Responde 200 `{ referenceId, status, cardUpdated, runResumed }`; status repetido devolve `{ status: unchanged }`.
-- Passo `wait_payment`: `config: { timeoutMinutes (1 a 43200), referenceId? }`, `branches: { paid, unpaid }`. Execução fica `WAITING_PAYMENT`. Gatilhos `charge.paid` e `charge.expired` com variáveis `reference_id`, `amount_cents`, `description`.
-- Erros em `error.code`: `HOOK_NOT_FOUND`, `HOOK_SIGNATURE_INVALID`, `HOOK_PAYLOAD_INVALID`, `INVALID_CHARGE`, `AUTOMATION_INACTIVE`, `CHARGE_NOT_FOUND`, `CHARGE_ALREADY_SETTLED`.
-
 ## Automações com resposta
 
 - Passo `question` em `POST /v1/automations`: `config: { mode: buttons | list | template, text, buttonText, options: [{ id, title, match }], timeoutMinutes, retryText, templateName, variables }` e `branches: { <id da opção> | __timeout | __other: [passos] }`. Caminhos não se juntam; até 2 níveis de pergunta. `buttons` (até 3 opções, título até 20) e `list` (até 10, título até 24) só com a janela de 24h aberta; fora dela a primeira pergunta é `template` com respostas rápidas.
 - Resposta reconhecida pelo id do botão, depois pelo texto contra `match` e `title`, sem maiúsculas nem acentos. Primeiro erro repete a pergunta (`retryText`); segundo segue `__other` ou para. Variáveis `resposta_1`, `resposta_1_texto`, `resposta_2`...
 - Gatilho `button.replied` com `triggerConfig: { replyId, templateName? }` (em resposta rápida de template o `replyId` é o texto do botão); variáveis `reply_id` e `reply_title`.
 - `GET /v1/automations/{id}/runs` · `GET /v1/automations/{id}/runs/{runId}/events` (paginados). Status: RUNNING, WAITING_REPLY, COMPLETED, STOPPED, FAILED.
+- Passo `wait_payment`: `config: { timeoutMinutes (1 a 43200), referenceId? }`, `branches: { paid, unpaid }`. Execução fica `WAITING_PAYMENT`. Gatilhos `charge.paid` e `charge.expired` com variáveis `reference_id`, `amount_cents`, `description`.
 - Ciclo de vida pela API: `GET/POST /v1/automations` · `GET/PUT/DELETE /v1/automations/{id}` · `PUT /v1/automations/{id}/active` · `GET /v1/automations/catalog` · `GET /v1/automations/pricing`. Escrita exige permissão `AUTOMATIONS_MANAGE` da chave (opt-in), leitura exige `READ`. Nasce sempre desligada; editar automação ligada com execução esperando resposta ou pagamento encerra essa execução (`stoppedReason: "automação editada"`). `costPerRunBrl` soma o caminho mais caro. Sem `Idempotency-Key` em `POST /v1/automations` hoje.
 
 ## Brain (IA que responde)
 
-- `POST /v1/brain/interact` · `POST /v1/brain/suggest-reply` · `POST /v1/brain/test` · `POST /v1/brain/cost-estimate`
-- Config: `GET /v1/brain/config` · `PATCH /v1/brain/config` · `GET /v1/brain/prerequisites` · `GET /v1/brain/prompt-preview`
-- Knowledge: `GET /v1/brain/knowledge` · `POST /v1/brain/knowledge` · `PUT /v1/brain/knowledge/{id}` · `DELETE /v1/brain/knowledge/{id}` · `POST /v1/brain/ingest-url` · `POST /v1/brain/ingest-pdf`
-- Operação: `GET /v1/brain/metrics` · `GET /v1/brain/usage` · `GET /v1/brain/leads` · `GET /v1/brain/handoffs` · `POST /v1/brain/handoffs/{id}/resolve` · `POST /v1/brain/handoffs/{id}/return-to-brain`
+- `POST /v1/brain/test`
+- Config: `GET /v1/brain/config` · `PATCH /v1/brain/config` · `GET /v1/brain/prerequisites`
+- Knowledge: `GET /v1/brain/knowledge` · `POST /v1/brain/knowledge` · `PUT /v1/brain/knowledge/{id}` · `DELETE /v1/brain/knowledge/{id}` · `POST /v1/brain/ingest-url`
+- Operação: `GET /v1/brain/metrics` · `GET /v1/brain/handoffs` · `POST /v1/brain/handoffs/{id}/resolve` · `POST /v1/brain/handoffs/{id}/return-to-brain`
 - Actions: `GET /v1/brain/actions` · `POST /v1/brain/actions`
-- Eval: `GET /v1/brain/eval/cases` · `POST /v1/brain/eval/cases` · `POST /v1/brain/eval/cases/{id}/run` · `POST /v1/brain/eval/run-all` · `GET /v1/brain/eval/summary`
 
 ## Phone Lookup
 
@@ -378,7 +363,6 @@ Acrescente `.md` a qualquer página de https://docs.ararahq.com para receber o t
 - [SDKs](https://docs.ararahq.com/sdks.md): Node, Python, PHP, Java, Go e Ruby
 - [Login com código por WhatsApp (OTP)](https://docs.ararahq.com/recipes/otp-login.md)
 - [Confirmação de pedido](https://docs.ararahq.com/recipes/order-confirmation.md)
-- [Carrinho abandonado](https://docs.ararahq.com/recipes/abandoned-cart.md)
 - [Formulários](https://docs.ararahq.com/flows.md) e [Cobranças](https://docs.ararahq.com/cobrancas.md)
 - [Servidor MCP](https://docs.ararahq.com/mcp-server.md): para agentes operarem a conta em linguagem natural
 - OpenAPI: https://docs.ararahq.com/openapi.yaml

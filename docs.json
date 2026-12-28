@@ -73,7 +73,6 @@
               "recipes",
               "recipes/otp-login",
               "recipes/order-confirmation",
-              "recipes/abandoned-cart",
               "recipes/black-friday",
               "recipes/inbox-support",
               "recipes/multi-org"
@@ -88,8 +87,7 @@
                   "integracoes",
                   "integracoes/laravel",
                   "integracoes/nextjs",
-                  "integracoes/shopify",
-                  "api-reference/events/partner-events"
+                  "integracoes/shopify"
                 ]
               },
               {
@@ -111,17 +109,14 @@
                 "pages": [
                   "flows",
                   "cobrancas",
-                  "recovery",
                   "marketing",
-                  "smart-links",
-                  "smart-links/attribution"
+                  "smart-links"
                 ]
               },
               {
                 "group": "Automações",
                 "pages": [
                   "automacoes-com-resposta",
-                  "automacoes-webhook",
                   "automacoes-api"
                 ]
               },
@@ -189,7 +184,6 @@
                   "GET /v1/templates/{id}/analytics",
                   "GET /v1/templates/analytics",
                   "GET /v1/templates/library",
-                  "POST /v1/templates/library",
                   "POST /v1/templates/sync"
                 ]
               },
@@ -202,10 +196,7 @@
                   "GET /v1/campaigns/{id}",
                   "POST /v1/campaigns/{id}/cancel",
                   "GET /v1/campaigns/estimate",
-                  "POST /v1/campaigns/estimate",
-                  "POST /v1/campaigns/{campaignId}/ab-test",
-                  "GET /v1/campaigns/{campaignId}/ab-test",
-                  "POST /v1/campaigns/{campaignId}/ab-test/winner"
+                  "POST /v1/campaigns/estimate"
                 ]
               },
               {
@@ -258,10 +249,7 @@
                   "GET /v1/automations/{id}/runs/{runId}/events",
                   "GET /v1/automations/catalog",
                   "GET /v1/automations/templates",
-                  "GET /v1/automations/pricing",
-                  "POST /v1/automations/{id}/hook/regenerate",
-                  "PUT /v1/automations/{id}/hook/signature",
-                  "POST /hooks/a/{token}"
+                  "GET /v1/automations/pricing"
                 ]
               },
               {
@@ -298,18 +286,6 @@
                 "pages": [
                   "POST /v1/phone-lookup",
                   "POST /v1/phone-lookup/batch"
-                ]
-              },
-              {
-                "group": "Recuperação",
-                "pages": [
-                  "GET /v1/recovery/endpoint",
-                  "PATCH /v1/recovery/endpoint",
-                  "POST /v1/recovery/endpoint/regenerate",
-                  "GET /v1/recovery/events",
-                  "PUT /v1/recovery/events/{eventType}",
-                  "POST /v1/recovery/events/{eventType}/test",
-                  "POST /webhook/cart"
                 ]
               },
               {
@@ -370,6 +346,26 @@
     ]
   },
   "redirects": [
+    {
+      "source": "/api-reference/events/partner-events",
+      "destination": "/integracoes"
+    },
+    {
+      "source": "/automacoes-webhook",
+      "destination": "/automacoes-api"
+    },
+    {
+      "source": "/smart-links/attribution",
+      "destination": "/smart-links"
+    },
+    {
+      "source": "/recipes/abandoned-cart",
+      "destination": "/recipes"
+    },
+    {
+      "source": "/recovery",
+      "destination": "/automacoes-api"
+    },
     {
       "source": "/api",
       "destination": "/api-reference/introduction"

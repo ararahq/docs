@@ -5,14 +5,7 @@ description: 'Envie confirmação de pedido, rastreio e carrinho abandonado de u
 keywords: ['shopify', 'ecommerce', 'carrinho abandonado', 'rastreio', 'whatsapp']
 ---
 
-Esta página mostra como enviar confirmação de pedido, rastreio e carrinho abandonado de uma loja Shopify pelo WhatsApp. A Arara não tem app nem conector nativo para Shopify: não existe tela "Integrações → Shopify" nem templates criados automaticamente. A integração usa o que a API já oferece:
-
-1. **Seu backend recebe os webhooks do Shopify** e chama `POST /v1/messages` com um template aprovado. Controle total, serve para qualquer evento (pedido pago, envio, entrega).
-2. **Endpoint de recuperação de receita**: uma URL por organização que dispara o template configurado no dashboard. Serve quando quem chama consegue mandar headers e corpo customizados.
-
-<Note>
-  O endpoint de recuperação de receita depende do plano da organização.
-</Note>
+Esta página mostra como enviar confirmação de pedido, rastreio e carrinho abandonado de uma loja Shopify pelo WhatsApp. A Arara não tem app nem conector nativo para Shopify: não existe tela "Integrações → Shopify" nem templates criados automaticamente. A integração usa o que a API já oferece: **seu backend recebe os webhooks do Shopify** e chama `POST /v1/messages` com um template aprovado. Controle total, serve para qualquer evento (pedido pago, envio, entrega).
 
 ## Antes de começar
 
@@ -20,7 +13,7 @@ Esta página mostra como enviar confirmação de pedido, rastreio e carrinho aba
 - Templates aprovados. Veja [Templates](/concepts/templates).
 - Uma chave de API (`ara_live_...`) em `ARARA_API_KEY`. Veja [Autenticação](/api-reference/authentication).
 
-## Opção 1: webhook do Shopify no seu backend
+## Webhook do Shopify no seu backend
 
 ### Configure o webhook no Shopify
 
@@ -80,21 +73,7 @@ Para `fulfillments/create`, o mesmo padrão com `tracking_number` e `tracking_ur
 
 ### Carrinho abandonado
 
-O Shopify não envia um evento "carrinho abandonado". O padrão é: grave o checkout em `checkouts/create`, agende uma verificação (por exemplo 1h depois) e, se não houver pedido para aquele checkout, envie o template com o link `abandoned_checkout_url`. O fluxo completo está na [receita de carrinho abandonado](/recipes/abandoned-cart).
-
-## Opção 2: endpoint de recuperação de receita
-
-Cada organização tem uma URL de ingestão que recebe eventos de carrinho abandonado e pagamento e dispara o template configurado. O contrato completo (headers, assinatura, variáveis, respostas e motivos de rejeição) está em [Recuperação de receita](/recovery).
-
-Resumo do que importa para o Shopify:
-
-- O endpoint nasce desligado. Ative em `PATCH /v1/recovery/endpoint` ou pelo dashboard, em Recuperação.
-- Os endpoints `/v1/recovery` exigem chave de API com permissão `ADMIN`.
-- Envie o `POST` do evento para `https://api.ararahq.com/l/{code}`, com o header `X-Arara-Event`.
-
-<Note>
-  Os webhooks nativos do Shopify não permitem definir `X-Arara-Event` nem o formato do corpo. Para usar o endpoint a partir do Shopify, é preciso uma camada intermediária: seu backend, ou uma ferramenta de automação que permita requisição HTTP com headers e corpo customizados.
-</Note>
+O Shopify não envia um evento "carrinho abandonado". O padrão é: grave o checkout em `checkouts/create`, agende uma verificação (por exemplo 1h depois) e, se não houver pedido para aquele checkout, envie o template com o link `abandoned_checkout_url`.
 
 ## Catálogo no WhatsApp
 
@@ -109,10 +88,10 @@ O Brain tem a action `META_CATALOG_SEND`, que envia um produto do **catálogo da
 ## Próximos passos
 
 <CardGroup cols={2}>
-  <Card title="Receita: Carrinho abandonado" icon="cart-shopping" href="/recipes/abandoned-cart">
-    Fluxo de ponta a ponta.
+  <Card title="Mensagens" icon="message" href="/api-reference/messages">
+    Campos de envio de `POST /v1/messages`.
   </Card>
-  <Card title="Recuperação de receita" icon="rotate-right" href="/recovery">
-    Contrato do endpoint e eventos.
+  <Card title="Confirmação de pedido" icon="box" href="/recipes/order-confirmation">
+    Fluxo de ponta a ponta.
   </Card>
 </CardGroup>

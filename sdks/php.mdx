@@ -259,7 +259,7 @@ switch ($event['event']) {
 }
 ```
 
-Os helpers `isInboundMessageEvent()` e `isRevenueRecoveryEvent()` de `WebhookUtils` não reconhecem os eventos atuais (ver limitações): compare o campo `event` você mesmo. Detalhes do payload em [Webhooks](/webhooks). Controller Laravel pronto em [Integração Laravel](/integracoes/laravel#webhook).
+O helper `isInboundMessageEvent()` de `WebhookUtils` não reconhece o evento atual (ver limitações): compare o campo `event` você mesmo. Detalhes do payload em [Webhooks](/webhooks). Controller Laravel pronto em [Integração Laravel](/integracoes/laravel#webhook).
 
 ## Recursos disponíveis
 
@@ -281,7 +281,6 @@ Os helpers `isInboundMessageEvent()` e `isRevenueRecoveryEvent()` de `WebhookUti
 | Método | Problema |
 |---|---|
 | `WebhookUtils::isInboundMessageEvent()` | Compara com `inbound_message`; a API envia `message.received`. |
-| `WebhookUtils::isRevenueRecoveryEvent()` | Compara com `revenue_recovery`; a API envia `cart.abandoned`, `payment.failed`, `pix.created`, `boleto.due`. |
 | `templates->get/delete` | Precisam do id (UUID). Com o nome a API responde 400. |
 
 <Note>
