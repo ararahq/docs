@@ -2,7 +2,7 @@
 title: 'Brain: IA de atendimento no WhatsApp'
 sidebarTitle: 'Brain'
 description: 'O Brain atende conversas no WhatsApp com o conhecimento do seu negócio, executa Actions e encaminha para um atendente quando precisa.'
-keywords: ['brain', 'ia', 'whatsapp', 'chatbot', 'rag', 'knowledge base', 'eval', 'actions', 'pix', 'cal.com', 'stripe', 'catálogo']
+keywords: ['brain', 'ia', 'whatsapp', 'chatbot', 'rag', 'knowledge base', 'actions', 'pix', 'cal.com', 'stripe', 'catálogo']
 ---
 
 O **Brain** é a IA da Arara para atendimento no WhatsApp. Ele responde conversas com a base de conhecimento da sua organização, executa Actions (Pix no AbacatePay, agendamento no Cal.com, link de pagamento Stripe, card do catálogo Meta) e encaminha a conversa para um atendente quando não deve responder sozinho.
@@ -24,7 +24,7 @@ O **Brain** é a IA da Arara para atendimento no WhatsApp. Ele responde conversa
     Abre um handoff com motivo e resumo e dispara o evento de webhook `conversation.needs_human`.
   </Card>
   <Card title="Aprende do seu conteúdo" icon="brain">
-    Você adiciona texto, uma URL ou um PDF. O conteúdo é indexado para consulta nas respostas.
+    Você adiciona texto ou uma URL. O conteúdo é indexado para consulta nas respostas.
   </Card>
 </CardGroup>
 
@@ -38,13 +38,13 @@ O **Brain** é a IA da Arara para atendimento no WhatsApp. Ele responde conversa
     No dashboard em **Brain**, ou via `PATCH /v1/brain/config`.
   </Step>
   <Step title="Adicione conhecimento">
-    Texto, URL ou PDF. Ver [Knowledge base](#knowledge-base).
+    Texto ou URL. Ver [Knowledge base](#knowledge-base).
   </Step>
   <Step title="Configure Actions">
     Veja a seção Actions disponíveis, abaixo. O encaminhamento para um atendente (`HANDOFF_TO_HUMAN`) já vem habilitado quando o Brain é ligado.
   </Step>
-  <Step title="Teste com a eval suite">
-    Cadastre perguntas com o que a resposta deve e não deve conter e rode a suite. Ver [Eval suite](#eval-suite).
+  <Step title="Teste uma resposta">
+    `POST /v1/brain/test` com `{ "prompt": "...", "conversationHistory": [] }`.
   </Step>
   <Step title="Ligue">
     `PATCH /v1/brain/config` com `{"active": true}` e escolha o `assistMode`.
@@ -70,45 +70,10 @@ curl -X POST https://api.ararahq.com/v1/brain/ingest-url \
   -H "Authorization: Bearer $ARARA_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{ "url": "https://meusite.com.br/ajuda/devolucao" }'
-
-# PDF (multipart, campo file)
-curl -X POST https://api.ararahq.com/v1/brain/ingest-pdf \
-  -H "Authorization: Bearer $ARARA_API_KEY" \
-  -F "file=@manual.pdf"
 ```
 
 - `POST /v1/brain/knowledge`: `type` é opcional (default `GENERAL`), `content` é obrigatório. `GET /v1/brain/knowledge` lista, `PUT /v1/brain/knowledge/{id}` atualiza o `content`, `DELETE /v1/brain/knowledge/{id}` remove.
 - `ingest-url`: busca uma única página (não faz crawl do site), exige ao menos 200 caracteres de texto útil e extrai dados do negócio e perguntas frequentes pra config do Brain. Responde `{ ok, sourceUrl, charsScraped, extracted, error }`.
-- `ingest-pdf`: até 10 MB e 100 páginas. PDF escaneado sem texto extraível é recusado (sem OCR). Responde `{ ok, fileName, pagesProcessed, charsExtracted, chunksStored, error }`.
-- `GET /v1/brain/sources` lista as fontes indexadas.
-
-## Eval suite
-
-Cada caso tem uma pergunta e, opcionalmente, um texto que a resposta deve conter e um que não deve conter:
-
-```bash
-curl -X POST https://api.ararahq.com/v1/brain/eval/cases \
-  -H "Authorization: Bearer $ARARA_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "question": "Quero devolver um produto que comprei semana passada",
-    "expectedHint": "Explicar o prazo de 7 dias e a condição de produto sem uso",
-    "mustContain": "7 dias",
-    "mustNotContain": "não aceitamos"
-  }'
-```
-
-| Endpoint | Função |
-|---|---|
-| `GET /v1/brain/eval/cases` | Lista os casos com o último resultado |
-| `PUT /v1/brain/eval/cases/{id}` | Atualiza um caso |
-| `DELETE /v1/brain/eval/cases/{id}` | Remove um caso |
-| `POST /v1/brain/eval/cases/{id}/run` | Roda um caso |
-| `POST /v1/brain/eval/run-all` | Roda todos os casos |
-| `GET /v1/brain/eval/summary` | Resumo da suite |
-| `POST /v1/brain/eval/cases/{id}/thumbs` | Marca a última resposta com `{ "thumbsUp": true }` |
-
-Cada caso retornado traz `lastResponse`, `lastPassed`, `judgeScore`, `judgeReasoning` e `hallucinationDetected`.
 
 ## Actions disponíveis
 
@@ -196,7 +161,7 @@ Além das regras, a resposta passa por uma moderação antes de sair: bloqueia C
 
 | Valor | Comportamento |
 |---|---|
-| `COPILOT` (default) | O Brain sugere resposta para o atendente (`POST /v1/brain/suggest-reply`) |
+| `COPILOT` (default) | O Brain não responde sozinho: a conversa fica com o atendente |
 | `AUTO` | O Brain responde sozinho |
 | `OFF` | Desligado |
 
@@ -221,7 +186,7 @@ curl https://api.ararahq.com/v1/brain/metrics \
 }
 ```
 
-`topHandoffReasons` mostra o que mais vai para atendente. É o melhor ponto de partida para adicionar conhecimento. Uso do mês contra o limite do plano: `GET /v1/brain/usage`.
+`topHandoffReasons` mostra o que mais vai para atendente. É o melhor ponto de partida para adicionar conhecimento.
 
 ## Handoff para um atendente
 
@@ -239,7 +204,7 @@ A resposta é `{ content, totalPages, totalElements }`. Cada item traz `id`, `co
 
 ### Quando não usar o modo `AUTO`
 
-- Conversas com alto risco financeiro ou jurídico. Use `COPILOT`: o Brain sugere, o atendente envia.
+- Conversas com alto risco financeiro ou jurídico. Use `COPILOT`: quem responde é o atendente.
 - Setores regulados (saúde, financeiro, jurídico) em que a política interna exige atendente no processo.
 
 ## Referência de endpoints
@@ -248,14 +213,8 @@ A resposta é `{ content, totalPages, totalElements }`. Cada item traz `id`, `co
 |---|---|
 | `GET /v1/brain/config` | Config atual |
 | `PATCH /v1/brain/config` | Atualiza `active`, `entryMode`, `businessHours`, `exitTriggers`, `personalityPreset`, `personalityCustom`, `guardrails`, `guidedKnowledge`, `model`, `autoDetectLanguage`, `notifyAdmins`, `assistMode` |
-| `GET /v1/brain/config/versions` | Histórico de versões da config |
-| `POST /v1/brain/config/versions/{id}/rollback` | Volta pra uma versão |
-| `GET /v1/brain/prompt-preview` | Prompt final gerado |
 | `GET /v1/brain/prerequisites` | O que falta pra ligar |
-| `GET /v1/brain/templates` | Presets de config por vertical |
-| `POST /v1/brain/templates/apply` | Aplica um preset (`{ "templateId": "..." }`) |
 | `POST /v1/brain/test` | Testa uma resposta (`{ "prompt": "...", "conversationHistory": [] }`) |
-| `POST /v1/brain/cost-estimate` | Estimativa de custo (`{ "monthlyConversations": 1000 }`) |
 | `GET /v1/brain/actions` / `POST /v1/brain/actions` | Lista e configura Actions |
 | `GET /v1/brain/handoffs` | Handoffs |
 | `POST /v1/brain/handoffs/{id}/resolve` | Resolve um handoff |

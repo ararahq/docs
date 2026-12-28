@@ -292,12 +292,11 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 
 ## Brain (IA que responde)
 
-- `POST /v1/brain/interact` · `POST /v1/brain/suggest-reply` · `POST /v1/brain/test` · `POST /v1/brain/cost-estimate`
-- Config: `GET /v1/brain/config` · `PATCH /v1/brain/config` · `GET /v1/brain/prerequisites` · `GET /v1/brain/prompt-preview`
-- Knowledge: `GET /v1/brain/knowledge` · `POST /v1/brain/knowledge` · `PUT /v1/brain/knowledge/{id}` · `DELETE /v1/brain/knowledge/{id}` · `POST /v1/brain/ingest-url` · `POST /v1/brain/ingest-pdf`
-- Operação: `GET /v1/brain/metrics` · `GET /v1/brain/usage` · `GET /v1/brain/leads` · `GET /v1/brain/handoffs` · `POST /v1/brain/handoffs/{id}/resolve` · `POST /v1/brain/handoffs/{id}/return-to-brain`
+- `POST /v1/brain/interact` · `POST /v1/brain/test`
+- Config: `GET /v1/brain/config` · `PATCH /v1/brain/config` · `GET /v1/brain/prerequisites`
+- Knowledge: `GET /v1/brain/knowledge` · `POST /v1/brain/knowledge` · `PUT /v1/brain/knowledge/{id}` · `DELETE /v1/brain/knowledge/{id}` · `POST /v1/brain/ingest-url`
+- Operação: `GET /v1/brain/metrics` · `GET /v1/brain/leads` · `GET /v1/brain/handoffs` · `POST /v1/brain/handoffs/{id}/resolve` · `POST /v1/brain/handoffs/{id}/return-to-brain`
 - Actions: `GET /v1/brain/actions` · `POST /v1/brain/actions`
-- Eval: `GET /v1/brain/eval/cases` · `POST /v1/brain/eval/cases` · `POST /v1/brain/eval/cases/{id}/run` · `POST /v1/brain/eval/run-all` · `GET /v1/brain/eval/summary`
 
 ## Phone Lookup
 

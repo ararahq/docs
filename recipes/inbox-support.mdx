@@ -49,7 +49,7 @@ Ao final, o Brain responde as perguntas repetidas, passa a conversa para o time 
     | `assistMode` | Comportamento |
     |---|---|
     | `AUTO` | Responde sozinho e passa para humano quando um gatilho de saída dispara |
-    | `COPILOT` | Não responde. O atendente pede uma sugestão com `POST /v1/brain/suggest-reply` (`conversationId` e `customerMessage`) |
+    | `COPILOT` | Não responde. Quem responde é o atendente |
     | `OFF` | Desligado |
 
     | Gatilho de saída | `reason` do handoff |
@@ -59,7 +59,7 @@ Ao final, o Brain responde as perguntas repetidas, passa a conversa para o time 
     | Resposta com confiança abaixo de `confidenceThreshold` (0 a 1) | `LOW_CONFIDENCE` |
     | Limite mensal de conversas do Brain atingido | `QUOTA_EXCEEDED` |
 
-    O Brain depende do plano e de número conectado. `active: true` é recusado enquanto houver pré-requisito pendente. Acompanhe o consumo com `GET /v1/brain/usage`. Detalhes em [Brain](/brain).
+    O Brain depende do plano e de número conectado. `active: true` é recusado enquanto houver pré-requisito pendente. Detalhes em [Brain](/brain).
   </Step>
 
   <Step title="Receba os eventos">
