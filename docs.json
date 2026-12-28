@@ -87,8 +87,7 @@
                   "integracoes",
                   "integracoes/laravel",
                   "integracoes/nextjs",
-                  "integracoes/shopify",
-                  "api-reference/events/partner-events"
+                  "integracoes/shopify"
                 ]
               },
               {
@@ -347,6 +346,10 @@
     ]
   },
   "redirects": [
+    {
+      "source": "/api-reference/events/partner-events",
+      "destination": "/integracoes"
+    },
     {
       "source": "/automacoes-webhook",
       "destination": "/automacoes-api"
