@@ -105,13 +105,13 @@ Os exemplos usam a API REST direto: os SDKs não têm métodos de campanha.
     | Campo de `abTest` | Default | Significado |
     |---|---|---|
     | `variantBTemplateName` | obrigatório | Template da variante B, da sua organização |
-    | `metric` | `CLICKED` | `DELIVERED`, `READ`, `CLICKED` ou `CONVERTED` |
+    | `metric` | `CLICKED` | `DELIVERED`, `READ` ou `CLICKED` |
     | `samplePct` | `20` | Percentual dos contatos que entra no teste. O restante espera a vencedora. |
     | `splitPct` | `50` | Divisão entre A e B dentro da amostra (1 a 99) |
     | `decisionWindowMinutes` | `240` | Prazo máximo para decidir |
     | `autopilot` | `true` | Envia o restante pela vencedora assim que houver decisão |
 
-    Use `CLICKED` em template com link rastreado e `READ` quando o objetivo é a leitura. `CONVERTED` só serve se você registra conversões (ver [Atribuição](/smart-links/attribution)). `DELIVERED` raramente ajuda: a entrega não depende do texto.
+    Use `CLICKED` em template com link rastreado e `READ` quando o objetivo é a leitura. `DELIVERED` raramente ajuda: a entrega não depende do texto.
 
     A vencedora sai quando a diferença entre A e B fica estatisticamente significativa ou quando a janela termina. Com `autopilot: false`, o restante fica retido até você escolher:
 
@@ -131,7 +131,7 @@ Os exemplos usam a API REST direto: os SDKs não têm métodos de campanha.
       -H "Authorization: Bearer $ARARA_API_KEY"
     ```
 
-    Campos principais: `status`, `totalMessages`, `sentCount`, `deliveredCount`, `readCount`, `failedCount`, `clickedCount`, `convertedCount`, `replyCount`, `holdoutCount` (retidos esperando a vencedora), `blockedCount` e `blockReasons` (cada motivo de bloqueio com a quantidade de contatos), `refundCount`, `refundValue`, `totalCost`, `startedAt` e `finishedAt`.
+    Campos principais: `status`, `totalMessages`, `sentCount`, `deliveredCount`, `readCount`, `failedCount`, `clickedCount`, `replyCount`, `holdoutCount` (retidos esperando a vencedora), `blockedCount` e `blockReasons` (cada motivo de bloqueio com a quantidade de contatos), `refundCount`, `refundValue`, `totalCost`, `startedAt` e `finishedAt`.
 
     `GET /v1/campaigns?status=...` lista as campanhas. `POST /v1/campaigns/{id}/cancel` cancela. Ao terminar, a Arara envia o webhook `campaign.completed`.
 

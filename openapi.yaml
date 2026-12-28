@@ -1351,8 +1351,8 @@ paths:
       operationId: getCampaign
       summary: Consultar campanha
       description: |
-        Campanha com as métricas agregadas. `clickedCount` e `convertedCount`
-        dependem de Smart Links. Para acompanhar mensagem a mensagem, use o webhook
+        Campanha com as métricas agregadas. `clickedCount` depende de Smart
+        Links. Para acompanhar mensagem a mensagem, use o webhook
         `message.status_updated`; o fim da campanha gera o evento `campaign.completed`.
         Permissão: `READ`.
       parameters:
@@ -4463,7 +4463,7 @@ components:
           description: Template da variante B.
         metric:
           type: string
-          enum: [DELIVERED, READ, CLICKED, CONVERTED]
+          enum: [DELIVERED, READ, CLICKED]
           default: CLICKED
           description: Métrica que decide a vencedora.
         samplePct:
@@ -4581,7 +4581,7 @@ components:
           description: Cliques em smart links da campanha.
         convertedCount:
           type: integer
-          description: Conversões atribuídas por smart links.
+          description: Conversões de campanhas antigas. O registro de conversão saiu, então não sobe mais.
         convertedValue: { type: number }
         replyCount:
           type: integer
@@ -4717,7 +4717,7 @@ components:
         variantBTemplateName: { type: string }
         metric:
           type: string
-          enum: [DELIVERED, READ, CLICKED, CONVERTED]
+          enum: [DELIVERED, READ, CLICKED]
         samplePct:
           type: integer
           default: 20

@@ -111,8 +111,7 @@
                   "flows",
                   "cobrancas",
                   "marketing",
-                  "smart-links",
-                  "smart-links/attribution"
+                  "smart-links"
                 ]
               },
               {
@@ -356,6 +355,10 @@
     ]
   },
   "redirects": [
+    {
+      "source": "/smart-links/attribution",
+      "destination": "/smart-links"
+    },
     {
       "source": "/recipes/abandoned-cart",
       "destination": "/recipes"

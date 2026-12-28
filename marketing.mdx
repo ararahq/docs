@@ -35,7 +35,7 @@ O tier do número (limite de destinatários únicos por dia) é definido pela Me
 3. Crie o template MARKETING               → POST /v1/templates (aprovação da Meta)
 4. Crie a campanha, com A/B se quiser      → POST /v1/campaigns (abTest opcional)
 5. Acompanhe entrega e respostas           → webhooks message.status_updated e message.received
-6. Meça clique e conversão                 → Smart Links e conversões reportadas
+6. Meça o clique                           → Smart Links
 ```
 
 <CardGroup cols={2}>
@@ -110,13 +110,13 @@ curl -X POST https://api.ararahq.com/v1/campaigns \
 
 | Campo | Default | Descrição |
 |---|---|---|
-| `metric` | `CLICKED` | `DELIVERED`, `READ`, `CLICKED` ou `CONVERTED` |
+| `metric` | `CLICKED` | `DELIVERED`, `READ` ou `CLICKED` |
 | `samplePct` | `20` | % dos contatos que entra no teste |
 | `splitPct` | `50` | Divisão entre A e B dentro da amostra |
 | `decisionWindowMinutes` | `240` | Tempo até decidir a vencedora |
 | `autopilot` | `true` | Envia o restante com a vencedora automaticamente |
 
-`CLICKED` conta cliques nos links curtos das mensagens (botão `SMART_LINK` ou URL em variável). `CONVERTED` conta [conversões reportadas](/smart-links/attribution).
+`CLICKED` conta cliques nos links curtos das mensagens (botão `SMART_LINK` ou URL em variável).
 
 Resultado e controle manual:
 
@@ -127,7 +127,7 @@ Resultado e controle manual:
 
 ## Medindo resultado
 
-Links de mensagem saem como links curtos que registram cada clique, e a venda é ligada à mensagem quando o seu backend reporta a conversão. O que é um Smart Link e como usar está em [Smart Links](/smart-links). Para reportar vendas, veja [Atribuição de conversão](/smart-links/attribution).
+Links de mensagem saem como links curtos que registram cada clique. O que é um Smart Link e como usar está em [Smart Links](/smart-links).
 
 ## Quando não usar marketing no WhatsApp
 
