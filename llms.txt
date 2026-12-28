@@ -209,7 +209,7 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
   `{ "name": "snake_case", "category": "MARKETING|UTILITY|AUTHENTICATION", "language": "pt_BR", "body": "Oi {{1}}, pedido {{2}} pronto.", "headerType?": "text|media|document", "header?", "footer?", "buttons?": [{ "type": "QUICK_REPLY|URL|SMART_LINK|PHONE_NUMBER|COPY_CODE", "text", "url?", "phone?" }], "samples": { "1": "João", "2": "#123" }, "carouselCards?": [{ "mediaUrl", "body", "buttons?" }] }`
   Regras: exemplo obrigatório por variável; corpo não começa nem termina com variável; até 2 botões de link, 1 de telefone, texto de botão até 20 caracteres.
 - `GET /v1/templates` (paginado, `?name=&status=`) · `GET /v1/templates/{id}` · `GET /v1/templates/{id}/status` · `GET /v1/templates/{id}/analytics` · `DELETE /v1/templates/{id}`
-- `GET /v1/templates/library?languageCode=pt_BR` · `POST /v1/templates/library` `{ "name", "libraryTemplateName", "languageCode" }` — modelos UTILITY da Meta, já nascem aprovados
+- `GET /v1/templates/library?languageCode=pt_BR`: modelos UTILITY que a Meta já oferece prontos
 - `POST /v1/templates/sync` — importa templates criados direto no gerenciador da Meta
 - Status: `PENDING`, `APPROVED`, `REJECTED`, `PAUSED`, `DISABLED`. Só `APPROVED` envia.
 

@@ -185,7 +185,6 @@
                   "GET /v1/templates/{id}/analytics",
                   "GET /v1/templates/analytics",
                   "GET /v1/templates/library",
-                  "POST /v1/templates/library",
                   "POST /v1/templates/sync"
                 ]
               },

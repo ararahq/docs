@@ -1046,57 +1046,6 @@ paths:
                   message: Conecte um número antes de usar a biblioteca.
                   details: {}
         '429': {$ref: '#/components/responses/RateLimited'}
-    post:
-      tags: [Templates]
-      operationId: createTemplateFromLibrary
-      summary: Criar template da biblioteca
-      description: |
-        Cria um template a partir de um item da biblioteca da Meta. Nasce aprovado,
-        sem esperar revisão. Exige número conectado (`422 GUPSHUP_APP_NOT_READY`).
-        Permissão: `TEMPLATES_WRITE`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateLibraryTemplateRequest'
-            example:
-              name: confirmacao_pedido
-              libraryTemplateName: order_confirmation_1
-              languageCode: pt_BR
-      responses:
-        '201':
-          description: Template criado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TemplateResponse'
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '409':
-          description: '`CONFLICT`: já existe um template com esse nome na mesma conta WhatsApp Business.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              example:
-                error:
-                  code: CONFLICT
-                  message: Já existe um template com o nome 'confirmacao_pedido'.
-                  details: {}
-        '422':
-          description: '`GUPSHUP_APP_NOT_READY`: nenhum número conectado.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              example:
-                error:
-                  code: GUPSHUP_APP_NOT_READY
-                  message: Conecte um número antes de usar a biblioteca.
-                  details: {}
-        '429': {$ref: '#/components/responses/RateLimited'}
 
   /v1/templates/sync:
     post:
@@ -4057,22 +4006,7 @@ components:
         buttons:
           description: Botões no formato do provedor (pode vir `null`).
 
-    CreateLibraryTemplateRequest:
-      type: object
-      required: [name, libraryTemplateName]
-      properties:
-        name:
-          type: string
-          description: Nome do seu template.
-        libraryTemplateName:
-          type: string
-          description: '`elementName` do item da biblioteca.'
-        languageCode:
-          type: string
-          default: pt_BR
-
     # ---------- Campaigns ----------
-          description: Idioma do item da biblioteca.
 
     CampaignStatus:
       type: string
