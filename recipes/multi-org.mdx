@@ -33,16 +33,9 @@ Por isso o caminho é **uma organização por cliente, com um usuário da agênc
   </Step>
 
   <Step title="O cliente convida a agência">
-    Pelo [painel](https://app.ararahq.com) ou pela API, com o e-mail da agência reservado para esse cliente:
+    Pelo [painel](https://app.ararahq.com), com o e-mail da agência reservado para esse cliente. Só uma pessoa logada mexe na equipe: chave de API recebe `403`.
 
-    ```bash
-    curl -X POST https://api.ararahq.com/v1/team/invitations \
-      -H "Authorization: Bearer $ARARA_API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{ "emails": ["operacao+clientex@suaagencia.com"], "role": "ADMIN" }'
-    ```
-
-    Aqui `ARARA_API_KEY` é a chave do cliente. Papéis: `ADMIN`, `DEVELOPER`, `AGENT`, `BILLING`, `VIEWER`. `OWNER` não é atribuído por convite, só por transferência. Só `OWNER` e `ADMIN` convidam.
+    Papéis: `ADMIN`, `DEVELOPER`, `AGENT`, `BILLING`, `VIEWER`. `OWNER` não é atribuído por convite, só por transferência. Só `OWNER` e `ADMIN` convidam.
   </Step>
 
   <Step title="A agência entra com esse e-mail">
@@ -120,7 +113,7 @@ Por isso o caminho é **uma organização por cliente, com um usuário da agênc
 
 ## Quando o cliente sai
 
-1. O cliente remove o usuário da agência em **Time** (ou `DELETE /v1/team/members/{id}`). A remoção revoga todas as chaves de API desse usuário.
+1. O cliente remove o usuário da agência em **Time**, no painel. A remoção revoga todas as chaves de API desse usuário.
 2. Apague do seu lado a chave e o profile do CLI (`arara profile remove cliente-x`).
 3. Se o cliente pedir, exporte os contatos (`GET /v1/contacts/export`) antes da saída.
 

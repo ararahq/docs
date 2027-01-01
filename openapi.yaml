@@ -36,6 +36,10 @@ info:
 
     Qualquer outra rota exige `ADMIN`. Fora do escopo, a resposta é `403`.
 
+    Escritas em equipe, plano, assinatura, recarga automática, dados fiscais e
+    conexões de cobrança só uma pessoa logada faz: chave de API recebe `403`
+    (`DASHBOARD_ONLY` para chave `ADMIN`).
+
     ## Rota inexistente
 
     Um caminho que não existe (ou que não aceita chave) responde em geral `403`
@@ -2647,7 +2651,8 @@ paths:
       description: |
         Ativar exige cartão cadastrado (`409 CONFLICT` sem ele). Se o saldo já
         estiver no limite ao ativar, a cobrança acontece na hora.
-        Permissão: `ADMIN`.
+        Só uma pessoa logada faz isto (painel). Chave de API, inclusive
+        `ADMIN`, recebe `403` (`error.code = DASHBOARD_ONLY`).
       requestBody:
         required: true
         content:

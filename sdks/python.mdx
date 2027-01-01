@@ -235,7 +235,7 @@ Todo método tem a variante `_async` (por exemplo `send_async`).
 | Wallet | `client.wallet` | `transactions`, `get_auto_recharge`, `update_auto_recharge` |
 | Auth | `client.auth` | `me` |
 
-Leituras de contacts, conversations e extrato aceitam chave `READ`. Opt-outs, smart links, recarga automática, resposta e status de conversa e `auth.me` exigem `ADMIN`.
+Leituras de contacts, conversations e extrato aceitam chave `READ`. Opt-outs, smart links, recarga automática, resposta e status de conversa e `auth.me` exigem `ADMIN`. Alterar a recarga automática é só para pessoa logada, no painel: com chave de API a resposta é `403 DASHBOARD_ONLY`.
 
 ## Limitações conhecidas
 

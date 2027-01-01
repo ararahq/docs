@@ -24,7 +24,7 @@ Cada página de linguagem traz instalação, o primeiro envio, tratamento de err
 
 ## Recursos por SDK
 
-Recursos expostos pela versão publicada de cada SDK. Leituras de contatos, conversas e extrato aceitam chave `READ`; opt-outs, smart links, recarga automática, respostas de conversa e `auth.me` exigem `ADMIN`.
+Recursos expostos pela versão publicada de cada SDK. Leituras de contatos, conversas e extrato aceitam chave `READ`; opt-outs, smart links, recarga automática, respostas de conversa e `auth.me` exigem `ADMIN`. Alterar a recarga automática e o plano é só para pessoa logada: a API recusa a chaves (`403 DASHBOARD_ONLY`), mesmo que o SDK tenha o método.
 
 | Recurso | Node | Python | PHP | Java | Go | Ruby |
 |---|---|---|---|---|---|---|

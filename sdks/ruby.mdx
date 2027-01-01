@@ -228,6 +228,8 @@ Passe `raw_body` como string (`request.raw_post` no Rails, `request.body.read` n
 | Opt-outs | `client.opt_outs` | `list`, `create(phone:, reason:)`, `get(phone)`, `delete(phone)` (exigem chave ADMIN) |
 | Auth | `client.auth` | `me` (exige chave ADMIN) |
 
+Alterar a recarga automática é só para pessoa logada, no painel: com chave de API a resposta é `403 DASHBOARD_ONLY`.
+
 ## Limitações conhecidas
 
 | Método | Problema |

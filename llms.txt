@@ -174,7 +174,7 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 - Ler `error.code` sem conferir o tipo: 401/403 de autenticação e o 403 de `GET /v1/messages/{id}` não trazem o envelope `{ error: { code } }`.
 - Fazer `JSON.parse` antes de validar a assinatura do webhook: a assinatura é sobre os bytes brutos.
 - Comparar `status` do webhook com maiúsculas: no webhook vem `delivered`, no REST vem `DELIVERED`.
-- Tentar criar chave, configurar webhook, assinar plano ou recarregar pela API com chave de API: isso é só pelo painel.
+- Tentar criar chave, configurar webhook, mexer na equipe, assinar ou trocar plano, mudar recarga automática ou dados fiscais com chave de API: só uma pessoa logada faz isso (`403 DASHBOARD_ONLY`).
 - Enviar marketing para quem não deu opt-in, ou ignorar opt-out: registre saída com `POST /v1/opt-outs`.
 
 ## Infraestrutura
@@ -261,7 +261,7 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 - Preço por mensagem = (tarifa Meta do país de destino por categoria + US$ 0,001 do provedor) × câmbio da Arara (R$ 5,85 em set/2026), sem taxa da Arara. Referência Brasil: MARKETING ≈ R$ 0,37 · UTILITY e AUTHENTICATION ≈ R$ 0,046 · texto livre na janela 24h ≈ R$ 0,006 · mensagem recebida ≈ R$ 0,006 (só custo do provedor).
 - Envio que falha é estornado na carteira. Sem saldo → `402 INSUFFICIENT_FUNDS`. A mensalidade não inclui créditos; a carteira é recarregada à parte.
 - `GET /v1/pricing/current?market=BR` — preço vigente por categoria + rate card Meta por mercado · `GET /v1/wallet/calculate?amountCents=10000` — quantas mensagens o valor compra · `GET /v1/campaigns/estimate` — custo de campanha
-- `GET /v1/wallet/transactions` · `GET /v1/wallet/auto-recharge` · `PATCH /v1/wallet/auto-recharge`
+- `GET /v1/wallet/transactions` · `GET /v1/wallet/auto-recharge` (alterar: só pessoa logada, no painel)
 - Recarga e assinatura são feitas só pelo painel; não há rota de pagamento para chave de API.
 
 ## Smart Links

@@ -37,13 +37,26 @@ Chave criada sem escolher escopo nem permissões nasce de envio: `READ`, `MESSAG
 | `CONTACTS_WRITE` | Escrita em `/v1/contacts/**` (inclui a remoção LGPD) |
 | `WEBHOOKS_MANAGE` | `/v1/webhooks/deliveries`: histórico de entregas, reenvio e teste (inclusive leitura) |
 | `AUTOMATIONS_MANAGE` | Escrita em `/v1/automations/**`. Nunca vem por padrão: peça ao criar a chave. |
-| `ADMIN` | Tudo que aceita chave de API |
+| `ADMIN` | Tudo que uma chave de API pode fazer |
 
 Todo o resto exige `ADMIN`, inclusive leituras que não estão na linha `READ`: `/v1/contacts/{phone}/lgpd/export`, `/v1/opt-outs`, `/v1/smart-links/whatsapp`, `/dashboard/messages`, `/v1/pricing/current`, `/auth/me`.
 
-Para um servidor que só envia, crie uma chave com `MESSAGES_SEND`, mais `READ` se ele consultar status. Uma chave de acesso total também altera recarga automática, perfil comercial e equipe.
+Para um servidor que só envia, crie uma chave com `MESSAGES_SEND`, mais `READ` se ele consultar status. Uma chave de acesso total também altera o perfil comercial.
 
 Chaves antigas com `scope` continuam valendo: `READ` equivale a `READ`; `SEND` equivale a `READ` + `MESSAGES_SEND` + `CAMPAIGNS_SEND`; `ADMIN` equivale a `ADMIN`.
+
+## O que só uma pessoa logada faz
+
+Algumas escritas decidem quem está na conta e como ela paga. Só uma pessoa logada faz: pelo painel, ou com o login do MCP e do CLI. Nenhuma chave de API faz, nem `ADMIN`:
+
+- equipe: `/v1/team/**`;
+- cobrança e assinatura: `/v1/billing/**` e `/v1/subscription/**`;
+- plano e dados fiscais: `/v1/organizations/me/plan` e `/v1/organizations/me/fiscal`;
+- recarga automática: `/v1/wallet/auto-recharge`;
+- conexões de cobrança: `/v1/payment-connections/**`;
+- confirmação de ação do suporte: `POST /v1/support/actions/{id}/confirm`.
+
+A resposta é `403`, com `error.code = DASHBOARD_ONLY` para chave `ADMIN`. As leituras dessas rotas não mudam.
 
 ## Expiração, allowlist de IP e limite diário
 

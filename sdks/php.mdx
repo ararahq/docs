@@ -276,6 +276,8 @@ O helper `isInboundMessageEvent()` de `WebhookUtils` não reconhece o evento atu
 | Smart links | `$sdk->smartLinks` | `create()`, `update()`, `list()`, `stats()` |
 | Auth | `$sdk->auth()` | `me()` (exige chave de administrador) |
 
+Alterar a recarga automática é só para pessoa logada, no painel: com chave de API a resposta é `403 DASHBOARD_ONLY`.
+
 ## Limitações conhecidas
 
 | Método | Problema |

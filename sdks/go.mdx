@@ -228,6 +228,8 @@ Todo método recebe `context.Context` como primeiro argumento.
 | Auth | `client.Auth` | `Me` (exige chave de API ADMIN) |
 | Opt-outs | `client.OptOuts` | `List`, `Get`, `Create`, `Delete` (exige chave de API ADMIN) |
 
+Alterar a recarga automática é só para pessoa logada, no painel: com chave de API a resposta é `403 DASHBOARD_ONLY`.
+
 Exemplo de contatos e conversas:
 
 ```go

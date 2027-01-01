@@ -52,6 +52,7 @@ Trate primeiro pelo status HTTP. Só leia `error.code` quando `error` for um obj
 | `403` | `RESOURCE_FORBIDDEN` | Recurso de outra organização, ou operação que só o painel faz (ex.: gerir chaves). | Confira o id. Faça a operação pelo painel. |
 | `403` | `FORBIDDEN` | Acesso negado por regra de segurança, como um `sender` que não é da organização. | Leia `message`. Não repita sem corrigir. |
 | `401` | `API_KEY_REQUIRED` | Rota que só aceita chave de API foi chamada com sessão de usuário. | Chame com chave de API. |
+| `403` | `DASHBOARD_ONLY` | Escrita que só uma pessoa logada faz (equipe, plano, assinatura, recarga automática, dados fiscais, conexão de cobrança), chamada com chave de API. | Faça pelo [painel](https://app.ararahq.com). Veja [Autenticação](/api-reference/authentication#o-que-só-uma-pessoa-logada-faz). |
 | `403` | `VIEWER_READ_ONLY` | A chave pertence a um usuário com papel Leitor, que só acessa rotas de acompanhamento. | Use a chave de um usuário com permissão de escrita. |
 
 ## Plano, conta e carteira
