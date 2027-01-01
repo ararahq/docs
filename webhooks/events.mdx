@@ -50,6 +50,8 @@ Todo evento chega no mesmo formato. Só o conteúdo de `data` muda.
 | [`campaign.completed`](#campaign-completed) | Uma campanha terminou de processar. |
 | **Conversas** | |
 | [`conversation.needs_human`](#conversation-needs_human) | O Brain passou a conversa para um atendente. |
+| [`attendance.closed`](#atendimentos) | Um atendimento foi encerrado. |
+| [`attendance.reopened`](#atendimentos) | Um atendimento encerrado foi reaberto. |
 | **Números** | |
 | [`number.status`](#number-status) | Número banido, restringido, reabilitado ou com erro na conexão. |
 | [`number.tier_updated`](#number-tier_updated) | O limite de envio ou a qualidade do número mudou. |
@@ -91,7 +93,9 @@ Dispara a cada mudança de status de uma mensagem que você enviou.
     "status": "delivered",
     "receiver": "whatsapp:+5511999999999",
     "sender": "whatsapp:+5511888888888",
-    "errorDetails": null
+    "channel": "WHATSAPP",
+    "errorDetails": null,
+    "providerErrorCode": null
   },
   "timestamp": "2026-09-15T14:32:15.234Z",
   "organizationId": "0e4f3c1e-5b6a-4c3d-9e8f-7a6b5c4d3e2f"
@@ -108,6 +112,10 @@ Dispara a cada mudança de status de uma mensagem que você enviou.
 | `receiver` | string | Telefone do destinatário. |
 | `sender` | string | Número que enviou. Vazio quando o envio falhou antes de virar mensagem. |
 | `errorDetails` | string \| object \| null | Motivo da falha. `null` quando não houve falha. |
+| `channel` | string | `WHATSAPP`, `SMS` ou `EMAIL`. Não vem quando o envio falhou antes de virar mensagem. |
+| `providerErrorCode` | string \| null | Código do provedor na falha. No WhatsApp, o código da Meta. |
+
+Mensagem de fila de atendimento sigilosa traz só `id`, `internalId`, `status` e `confidential: true`. Os eventos de mensagem recebida, formulário e atendimento dessas filas também chegam só com referências e `confidential: true`.
 
 O `status` vem em minúsculas. Na API REST o mesmo status vem em maiúsculas, e `PENDING` aparece aqui como `queued`.
 
@@ -476,6 +484,12 @@ Dispara quando o [Brain](/brain) passa a conversa para um atendente.
 Valores comuns de `reason`: `CUSTOMER_REQUEST`, `LOW_CONFIDENCE`, `MAX_MESSAGES`, `QUOTA_EXCEEDED`, `LEAD_QUALIFIED_HOT`. O Brain também pode escrever um motivo próprio, então não trate a lista como fechada.
 
 Para encerrar o atendimento: `POST /v1/brain/handoffs/{handoffId}/resolve`, com chave de API de permissão `ADMIN`.
+
+## Atendimentos
+
+### `attendance.closed`, `attendance.reopened`
+
+Disparam quando um atendimento é encerrado ou reaberto. `data` traz `ticketId`, `protocol`, `conversationId`, `customerPhone`, `status`, `reason`, `openedAt`, `closedAt`, `queueId` e `assignedUserId`. Em fila sigilosa, só `ticketId`, `conversationId`, `status` e `confidential: true`.
 
 ## Números
 
