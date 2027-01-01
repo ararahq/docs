@@ -258,7 +258,7 @@ Veja a [lista de erros](/erros) para os códigos genéricos (autenticação, pla
 
 ## Idempotência
 
-`POST /v1/automations` não aceita `Idempotency-Key` hoje: chamar duas vezes cria duas automações. Isso está sendo adicionado por outra frente; confira a mudança antes de depender de retry automático nesse endpoint.
+`POST /v1/automations` aceita `Idempotency-Key` (opcional): repetir a chave na mesma organização devolve a automação já criada. Sem a chave, chamar duas vezes cria duas automações.
 
 ## Próximos passos
 
