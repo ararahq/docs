@@ -244,7 +244,7 @@ Detalhes em [Webhooks](/webhooks).
 | Smart links | `sdk.smartLinks` | `create()`, `update()`, `list()`, `stats(id)` |
 | REST genérico | `sdk.api` | `get`, `post`, `put`, `patch`, `delete` para endpoints sem recurso tipado; herda autenticação, `baseUrl`, timeout e retentativas |
 
-As leituras de contacts, conversations, wallet, smart links, opt-outs e `auth.me()` exigem chave ADMIN. Com chave só `READ`, lançam `AuthenticationError` (403). `optOuts` recusa telefone fora do formato `+5511999999999` com `RangeError`, antes de chamar a API.
+Leituras de contacts, conversations e extrato da wallet aceitam chave `READ`. Smart links, opt-outs, recarga automática, resposta e status de conversa e `auth.me()` exigem `ADMIN`; sem ela, lançam `AuthenticationError` (403). `optOuts` recusa telefone fora do formato `+5511999999999` com `RangeError`, antes de chamar a API.
 
 ### TypeScript
 

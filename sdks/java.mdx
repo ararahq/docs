@@ -370,7 +370,7 @@ System.out.println(campaign.getStatus() + " " + campaign.getTotalMessages() + " 
 | Método | Problema |
 |---|---|
 | `getMessages().getById(id)` | A API só devolve mensagens da mesma chave. Mensagem de outra conta responde 403 de corpo vazio; o SDK lança `AraraApiException` com `getCode()` = `NOT_FOUND` e `getStatusCode()` = 403. |
-| `getAuth()`, `getContacts()`, `getConversations()`, `getWallet()`, `getOptOuts()`, `getOrganizations()` | Exigem chave ADMIN. Com outra permissão, lançam `AraraAuthException` (403). |
+| `getAuth()`, `getOptOuts()`, `getOrganizations()`, recarga automática, resposta e status de conversa | Exigem chave ADMIN. Com outra permissão, lançam `AraraAuthException` (403). Leituras de `getContacts()`, `getConversations()` e do extrato aceitam `READ`. |
 | Chaves de API e webhook da organização | Não há método: a API recusa gerenciá-los por chave. Use o painel. |
 | Webhooks | O SDK não tem helper de assinatura. Use o código de [Webhooks](#webhooks). |
 
