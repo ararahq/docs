@@ -18,13 +18,15 @@ No painel, quem gere chaves é o Dono ou o Admin da organização. Criar, listar
 | Campo | Descrição |
 |---|---|
 | Nome | Obrigatório. Descreva onde a chave roda (por exemplo "backend-producao"). |
-| Permissões | `READ`, `MESSAGES_SEND`, `TEMPLATES_WRITE`, `CAMPAIGNS_SEND`, `CONTACTS_WRITE`, `AUTOMATIONS_MANAGE`, `WEBHOOKS_MANAGE` ou `ADMIN`. Sem escolha, a chave nasce `ADMIN`. O que cada uma libera está em [Autenticação](/api-reference/authentication#permissões). |
+| Permissões | `READ`, `MESSAGES_SEND`, `TEMPLATES_WRITE`, `CAMPAIGNS_SEND`, `CONTACTS_WRITE`, `AUTOMATIONS_MANAGE`, `WEBHOOKS_MANAGE` ou `ADMIN`. Sem escolha, a chave nasce de envio (`READ`, `MESSAGES_SEND`, `CAMPAIGNS_SEND`). O que cada uma libera está em [Autenticação](/api-reference/authentication#permissões). |
 | Expiração | Opcional. Depois da data a chave responde `401`. |
 | Lista de IPs permitidos | Opcional. IPs e CIDR IPv4 separados por vírgula. Exige plano com trilha de auditoria (`403 PLAN_FEATURE_LOCKED` sem ele). Chamada de outro IP responde `401`. |
 | Limite diário de envio | Opcional, de 1 a 1.000.000 mensagens por dia (UTC). Acima do limite: `429 SEND_RATE_LIMITED`. |
 | Número e template vinculados | Opcional. Usado por chaves de envio via webhook de parceiro; informe os dois juntos. |
 
 O valor completo (`ara_live_...`) aparece **uma única vez**. A Arara guarda só o hash e os 4 últimos caracteres.
+
+Na criação, um `scope` desconhecido ou um `expiresAt` que não dá para ler responde `422`, e nenhuma chave é criada. `scope` aceita `READ`, `SEND` e `ADMIN` (`SEND_ONLY` vale como `SEND`), e `expiresAt` segue o formato `2030-01-31T23:59:59Z`.
 
 ## O que o painel mostra de cada chave
 

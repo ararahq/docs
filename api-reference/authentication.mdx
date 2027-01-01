@@ -26,7 +26,7 @@ As rotas `/v1/api-keys` não aceitam chave de API: uma chave não gerencia chave
 
 ## Permissões
 
-Chave criada sem escolher permissões tem acesso total (`ADMIN`). Ao restringir, cada permissão libera um conjunto de rotas:
+Chave criada sem escolher escopo nem permissões nasce de envio: `READ`, `MESSAGES_SEND` e `CAMPAIGNS_SEND`. Acesso total (`ADMIN`) só quando pedido. Cada permissão libera um conjunto de rotas:
 
 | Permissão | Libera |
 |---|---|

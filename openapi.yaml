@@ -18,8 +18,9 @@ info:
 
     ## Permissões da chave
 
-    Chave criada sem permissões explícitas tem acesso total (`ADMIN`). Chave
-    com permissões restritas só alcança:
+    Chave criada sem escopo nem permissões nasce de envio (`READ`,
+    `MESSAGES_SEND` e `CAMPAIGNS_SEND`). Acesso total (`ADMIN`) só quando
+    pedido. Chave com permissões restritas só alcança:
 
     - `READ`: `GET` em `/v1/messages`, `/v1/campaigns`, `/v1/templates`,
       `/v1/flows`, `/v1/automations`, `/v1/charges`, `/v1/conversations`,

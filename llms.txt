@@ -181,7 +181,7 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 
 - Base URL: `https://api.ararahq.com` (todos os paths abaixo são relativos a ela; o prefixo `/api` também é aceito)
 - Auth: header `Authorization: Bearer $ARARA_API_KEY` (formato `ara_live_...`). Chave gerada no painel (https://app.ararahq.com/dashboard/apikeys). Uma chave não gerencia chaves: `/v1/api-keys` recusa chamada autenticada por chave de API. Toda chave é de produção: não existe modo de teste nem chave de teste. Para prova de conceito, o especialista libera um número de sandbox da Arara, com envio real.
-- Permissões: chave criada sem restrição tem acesso total (`ADMIN`). Com permissões restritas, escrita exige a permissão da área (`MESSAGES_SEND`, `TEMPLATES_WRITE`, `CAMPAIGNS_SEND`, `CONTACTS_WRITE`, `AUTOMATIONS_MANAGE`) e `READ` libera `GET` em mensagens, campanhas, templates, formulários, cobranças, automações, números, contatos, conversas, extrato, saldo (`/dashboard/wallet/balance`) e métricas; as demais leituras (opt-outs, smart links, recarga automática, preços, `/auth/me`, exportação LGPD) exigem `ADMIN`. As entregas de webhook pedem `WEBHOOKS_MANAGE`.
+- Permissões: chave criada sem escopo nem permissões nasce de envio (`READ`, `MESSAGES_SEND`, `CAMPAIGNS_SEND`); acesso total (`ADMIN`) só quando pedido. Com permissões restritas, escrita exige a permissão da área (`MESSAGES_SEND`, `TEMPLATES_WRITE`, `CAMPAIGNS_SEND`, `CONTACTS_WRITE`, `AUTOMATIONS_MANAGE`) e `READ` libera `GET` em mensagens, campanhas, templates, formulários, cobranças, automações, números, contatos, conversas, extrato, saldo (`/dashboard/wallet/balance`) e métricas; as demais leituras (opt-outs, smart links, recarga automática, preços, `/auth/me`, exportação LGPD) exigem `ADMIN`. As entregas de webhook pedem `WEBHOOKS_MANAGE`.
 - Rate limit por usuário dono da chave: 1.200 leituras e 3.000 escritas por minuto. Toda resposta traz `X-RateLimit-Remaining`; ao estourar, `429 RATE_LIMIT_EXCEEDED` com `Retry-After`.
 - Painel: https://app.ararahq.com
 - Content-Type: `application/json`
@@ -236,7 +236,7 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 
 ## API Keys
 
-- Gestão de chaves é só pelo painel (https://app.ararahq.com/dashboard/apikeys). Permissões: `READ`, `MESSAGES_SEND`, `TEMPLATES_WRITE`, `CAMPAIGNS_SEND`, `CONTACTS_WRITE`, `WEBHOOKS_MANAGE`, `AUTOMATIONS_MANAGE` (opt-in).
+- Gestão de chaves é só pelo painel (https://app.ararahq.com/dashboard/apikeys). Permissões: `READ`, `MESSAGES_SEND`, `TEMPLATES_WRITE`, `CAMPAIGNS_SEND`, `CONTACTS_WRITE`, `WEBHOOKS_MANAGE`, `AUTOMATIONS_MANAGE` (opt-in). Sem escolha, a chave nasce de envio. Escopo desconhecido ou `expiresAt` ilegível: `422`.
 
 ## Números WhatsApp
 
