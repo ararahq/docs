@@ -60,7 +60,7 @@ No envio de mensagem a API também aceita `5511999999999` e `whatsapp:+551199999
 
 Gestão de chaves, pagamentos e perfil pessoal são operações do painel e não aceitam chave de API.
 
-O webhook também é configurado só pelo painel, em [Webhooks](https://app.ararahq.com/dashboard/webhooks). URL, lista de entregas, reenvio e teste não funcionam com chave de API. Veja [Webhooks](/webhooks).
+A URL e o secret do webhook são configurados só pelo painel, em [Webhooks](https://app.ararahq.com/dashboard/webhooks). O histórico de entregas, o reenvio e o teste também funcionam por API (`/v1/webhooks/deliveries`, permissão `WEBHOOKS_MANAGE`). Veja [Webhooks](/webhooks).
 
 ## Formato de resposta
 
@@ -69,8 +69,8 @@ Toda resposta com corpo é JSON. Datas em ISO 8601 (UTC).
 Exceções:
 
 - `204 No Content` não tem corpo (por exemplo, cancelar campanha).
-- `GET /v1/messages/{id}` responde `403` e `404` sem corpo.
-- `401` e `403` de autenticação trazem o JSON padrão do servidor, fora do envelope de erro. Veja [Autenticação](/api-reference/authentication#erros-de-autenticação).
+- `GET /v1/messages/{id}` responde `403` sem corpo para mensagem de outro usuário.
+- `401` e `403` de autenticação trazem `timestamp`, `status`, `error` e `path`, fora do envelope de erro. Veja [Autenticação](/api-reference/authentication#erros-de-autenticação).
 
 ### Objeto único
 
@@ -105,6 +105,7 @@ O envelope mais comum é `{ data, pagination }`:
   |---|---|
   | `GET /v1/templates`, `GET /v1/smart-links/whatsapp` | `{ data, pagination }` |
   | `GET /v1/campaigns` | `{ content, totalPages, totalElements }` |
+  | `GET /v1/webhooks/deliveries` | `{ content, number, size, totalElements, totalPages, ... }` |
   | `GET /v1/conversations`, `GET /v1/wallet/transactions` | `{ content, page, size, totalElements, totalPages }` |
   | `GET /v1/contacts` | `{ contacts, total, page, size, totalPages }` |
   | `GET /dashboard/messages` | `{ messages, total, page, size, totalPages }` |
@@ -194,10 +195,9 @@ X-RateLimit-Remaining: 0
 | `429 RATE_LIMIT_EXCEEDED` | Sim, junto com `X-RateLimit-Remaining`. |
 | `429 SEND_RATE_LIMITED` | Sim. |
 | `429 BATCH_BUSY` | Sim. |
-| `429` nos hooks de automação | Sim. |
 | `429 MARKETING_FREQUENCY_EXCEEDED` | Não. Esperar não resolve: o contato já recebeu marketing demais na janela. |
 | `503 SEND_TEMPORARILY_UNAVAILABLE` | Sim. |
-| `503` de autenticação (banco indisponível) | Sim, 5 segundos. |
+| `503 SERVICE_UNAVAILABLE` (chave não pôde ser conferida) | Sim, 5 segundos. |
 
 Quando o header vier, espere o tempo indicado e repita a chamada com a mesma `Idempotency-Key`.
 
@@ -212,7 +212,7 @@ Quando o header vier, espere o tempo indicado e repita a chamada com a mesma `Id
 | `400` | Payload ou parâmetro inválido |
 | `401` | Chave inválida, revogada, expirada ou IP fora da allowlist |
 | `402` | Saldo insuficiente |
-| `403` | Sem `Authorization`, chave sem permissão para a rota, plano ou conta sem permissão |
+| `403` | Sem `Authorization`, chave sem permissão para a rota, rota inexistente, plano ou conta sem permissão |
 | `404` | Recurso não existe |
 | `409` | Conflito de estado |
 | `422` | Regra de negócio (opt-out, janela fechada, template não enviável) |
@@ -229,7 +229,7 @@ O status da mensagem tem duas grafias:
 
 | Onde | Valores |
 |---|---|
-| REST (`POST /v1/messages`, `GET /v1/messages/{id}`) | `PENDING`, `SCHEDULED`, `PROCESSING`, `SENT`, `DELIVERED`, `READ`, `FAILED`, `CANCELED` |
+| REST (`POST /v1/messages`, `GET /v1/messages/{id}`) | `PENDING`, `SCHEDULED`, `PROCESSING`, `SENT`, `DELIVERED`, `READ`, `FAILED`, `CANCELED`, `WAITING_BALANCE`, `WAITING_LIMIT` |
 | Webhook `message.status_updated` | `queued`, `scheduled`, `processing`, `sent`, `delivered`, `read`, `failed`, `canceled` |
 
 `PENDING` no REST é `queued` no webhook.
@@ -238,7 +238,7 @@ O status da mensagem tem duas grafias:
 
 | Recurso | Formato |
 |---|---|
-| Mensagem | `ara_msg_` + 7 caracteres base62 (campo `id` do envio) |
+| Mensagem | `ara_msg_` + letras e números (campo `id` do envio). Trate como texto opaco. |
 | Template, campanha, contato, conversa, smart link | UUID |
 
 Rota que espera UUID e recebe outra coisa responde `400 INVALID_PATH_PARAM`.

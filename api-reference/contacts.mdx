@@ -8,7 +8,7 @@ keywords: ['contacts', 'contatos', 'crm', 'upsert', 'batch', 'opt-out', 'lgpd']
 Contatos são a base da organização, com o telefone como chave única. A Arara também cria e atualiza contatos sozinha, a partir das mensagens enviadas e recebidas. Esta página cobre também o opt-out e os direitos do titular.
 
 <Note>
-  As rotas de contatos exigem plano com contatos (`403 PLAN_FEATURE_LOCKED` sem ele). Leitura pede chave `ADMIN`; escrita aceita `CONTACTS_WRITE`.
+  As rotas de contatos exigem plano com contatos (`403 PLAN_FEATURE_LOCKED` sem ele). Leitura aceita `READ` (a exportação LGPD pede `ADMIN`); escrita aceita `CONTACTS_WRITE`.
 </Note>
 
 ## O objeto contato
@@ -68,9 +68,7 @@ A segunda linha foi recusada porque o telefone veio sem o `+`. Linha inválida n
 
 O opt-out registra que o telefone não quer mais receber mensagens da organização. Todas as rotas pedem chave `ADMIN`, e telefone fora do E.164 responde `400 INVALID_PHONE`.
 
-<Warning>
-  O envio hoje só é bloqueado por opt-out feito por palavra-chave recebida no WhatsApp (por exemplo "SAIR", "PARAR", "STOP"), e mesmo esse bloqueio depende do formato do telefone no envio. O opt-out registrado por `POST /v1/opt-outs` ou pela remoção LGPD ainda **não** é consultado no envio de mensagens e campanhas. Filtre a lista do seu lado antes de enviar.
-</Warning>
+O envio de WhatsApp para um telefone em opt-out é recusado com `422 RECIPIENT_OPTED_OUT`; em campanha, o contato é bloqueado e o valor dele estornado. O registro por `POST /v1/opt-outs` vale para o canal WhatsApp.
 
 ## Direitos do titular (LGPD)
 
