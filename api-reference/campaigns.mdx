@@ -59,7 +59,7 @@ Acompanhe mensagem a mensagem pelo webhook `message.status_updated`. O fim da ca
 
 ## Regras que valem saber
 
-- **`Idempotency-Key` é obrigatório.** Repetir a chave devolve a campanha já criada, sem cobrar de novo. Derive a chave do identificador da campanha no seu sistema e reuse nas retentativas. A unicidade é global na Arara, não por organização: inclua um prefixo só seu (`acme-campanha-8842`), nunca um valor genérico como `campanha-1`. Sem o header, a resposta hoje é `500`, e não `400`.
+- **`Idempotency-Key` é obrigatório.** Repetir a chave devolve a campanha já criada, sem cobrar de novo. Derive a chave do identificador da campanha no seu sistema e reuse nas retentativas. A chave vale por organização e o corpo não é comparado: nunca use um valor genérico como `campanha-1`. Sem o header, a resposta é `400 MISSING_PARAMETER`.
 - **Cobrança antecipada.** O total sai da carteira na criação. Contatos bloqueados no envio (opt-out, número inválido, limite de frequência) são estornados um a um.
 - **Pré-requisitos.** Número dedicado conectado (`403 NO_DEDICATED_NUMBER`), saldo para o total (`402 INSUFFICIENT_FUNDS`) e cota do plano (`403 PLAN_LIMIT_REACHED`).
 - **`variables` é array posicional.** `["João", "30"]`, não objeto.
@@ -102,6 +102,7 @@ curl -X POST https://api.ararahq.com/v1/campaigns \
 
 | HTTP | `error.code` | Quando |
 |---|---|---|
+| `400` | `MISSING_PARAMETER` | Falta o header `Idempotency-Key`. |
 | `400` | `VALIDATION_ERROR` | `name`, `templateName` ou `contacts` ausente ou vazio. |
 | `400` | `CAMPAIGN_SCHEDULE_TOO_SOON`, `CAMPAIGN_SCHEDULE_TOO_FAR` | `scheduledAt` fora da janela. |
 | `402` | `INSUFFICIENT_FUNDS` | Saldo menor que o total. |

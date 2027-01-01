@@ -15,7 +15,7 @@ gem "ararahq"
 bundle install
 ```
 
-Versão no RubyGems: `1.0.0`. Requer Ruby 3.0+. Sem dependências de runtime (`net/http`, `json`, `uri`). Testado no Ruby 4.0.
+Versão no RubyGems: `1.1.0`. Requer Ruby 3.0+. Sem dependências de runtime (`net/http`, `json`, `uri`). Testado no Ruby 4.0.
 
 ## Configurar
 
@@ -89,6 +89,12 @@ client.messages.send_message(
   body: "Oi! Vi sua dúvida e respondo já já.",
   idempotency_key: "resposta-98765"
 )
+```
+
+Para SMS ou e-mail, informe `channel:` (`"sms"` ou `"email"`) com `body:`; e-mail aceita também `subject:`, `html:` e `reply_to_email:`:
+
+```ruby
+client.messages.send_message(receiver: "+5511999999999", channel: "sms", body: "Seu código é 1234")
 ```
 
 Consulte uma mensagem pelo id que o envio devolveu:
@@ -193,25 +199,19 @@ detail = client.campaigns.get(campaign["id"])
 
 ## Webhooks
 
-O SDK não tem helper de webhook. Valide `X-Arara-Signature` com HMAC-SHA256 de `"#{timestamp}.#{raw_body}"`, prefixado com `sha256=`, e compare em tempo constante. Recuse timestamp a mais de 5 minutos do seu relógio. Detalhes em [Webhooks](/webhooks).
+Valide a assinatura com `Arara::Webhooks.verify`, sobre o corpo cru, antes de interpretar o JSON:
 
 ```ruby
-require "openssl"
-
-TOLERANCE_SECONDS = 300
-
-def valid_arara_signature?(raw_body, timestamp, signature, secret)
-  return false unless timestamp.is_a?(String) && signature.is_a?(String)
-  return false unless timestamp.match?(/\A\d+\z/) && signature.start_with?("sha256=")
-  return false if (Time.now.to_i - timestamp.to_i).abs > TOLERANCE_SECONDS
-
-  expected = OpenSSL::HMAC.hexdigest("SHA256", secret, "#{timestamp}.#{raw_body}")
-  received = signature.delete_prefix("sha256=")
-  expected.bytesize == received.bytesize && OpenSSL.fixed_length_secure_compare(expected, received)
-end
+valid = Arara::Webhooks.verify(
+  secret: ENV.fetch("ARARA_WEBHOOK_SECRET"), # whsec_..., do painel
+  timestamp: request.get_header("HTTP_X_ARARA_TIMESTAMP"),
+  signature: request.get_header("HTTP_X_ARARA_SIGNATURE"),
+  body: request.body.read
+)
+head :unauthorized unless valid
 ```
 
-Passe `raw_body` como string (`request.raw_post` no Rails, `request.body.read` no Rack), antes de qualquer parse de JSON.
+Detalhes em [Webhooks](/webhooks).
 
 ## Recursos disponíveis
 
@@ -227,6 +227,8 @@ Passe `raw_body` como string (`request.raw_post` no Rails, `request.body.read` n
 | Smart links | `client.smart_links` | `create`, `update`, `list`, `stats` |
 | Opt-outs | `client.opt_outs` | `list`, `create(phone:, reason:)`, `get(phone)`, `delete(phone)` (exigem chave ADMIN) |
 | Auth | `client.auth` | `me` (exige chave ADMIN) |
+
+Alterar a recarga automática é só para pessoa logada, no painel: com chave de API a resposta é `403 DASHBOARD_ONLY`.
 
 ## Limitações conhecidas
 

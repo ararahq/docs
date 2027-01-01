@@ -34,7 +34,7 @@ curl -X POST https://api.ararahq.com/v1/messages \
 
 Guarde o `id`: é ele que volta no webhook.
 
-### 2. Enviar (Node, `npm install @ararahq/sdk`, versão 2.0.0, CommonJS)
+### 2. Enviar (Node, `npm install @ararahq/sdk`, versão 3.0.0, CommonJS)
 
 ```javascript
 const { NodeSDK } = require('@ararahq/sdk');
@@ -54,7 +54,7 @@ async function enviarConfirmacao(pedido) {
 }
 ```
 
-### 3. Enviar (Python, `pip install ararahq-sdk`, versão 2.0.0)
+### 3. Enviar (Python, `pip install ararahq-sdk`, versão 2.1.0)
 
 ```python
 from arara_api_sdk import AraraClient
@@ -171,35 +171,36 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 - Usar UUID aleatório como `Idempotency-Key` a cada tentativa: um retry vira mensagem duplicada e cobrada. Derive a chave do evento do sistema (id do pedido, id da tentativa de login).
 - Mandar `body` para quem não escreveu nas últimas 24h.
 - Passar `templateVariables` como objeto ou com números: é lista de strings, na ordem.
-- Ler `error.code` sem conferir o tipo: 401/403 de autenticação e 404/403 de `GET /v1/messages/{id}` não trazem o envelope `{ error: { code } }`.
+- Ler `error.code` sem conferir o tipo: 401/403 de autenticação e o 403 de `GET /v1/messages/{id}` não trazem o envelope `{ error: { code } }`.
 - Fazer `JSON.parse` antes de validar a assinatura do webhook: a assinatura é sobre os bytes brutos.
 - Comparar `status` do webhook com maiúsculas: no webhook vem `delivered`, no REST vem `DELIVERED`.
-- Tentar criar chave, configurar webhook, assinar plano ou recarregar pela API com chave de API: isso é só pelo painel.
+- Tentar criar chave, configurar webhook, mexer na equipe, assinar ou trocar plano, mudar recarga automática ou dados fiscais com chave de API: só uma pessoa logada faz isso (`403 DASHBOARD_ONLY`).
 - Enviar marketing para quem não deu opt-in, ou ignorar opt-out: registre saída com `POST /v1/opt-outs`.
 
 ## Infraestrutura
 
 - Base URL: `https://api.ararahq.com` (todos os paths abaixo são relativos a ela; o prefixo `/api` também é aceito)
 - Auth: header `Authorization: Bearer $ARARA_API_KEY` (formato `ara_live_...`). Chave gerada no painel (https://app.ararahq.com/dashboard/apikeys). Uma chave não gerencia chaves: `/v1/api-keys` recusa chamada autenticada por chave de API. Toda chave é de produção: não existe modo de teste nem chave de teste. Para prova de conceito, o especialista libera um número de sandbox da Arara, com envio real.
-- Permissões: chave criada sem restrição tem acesso total (`ADMIN`). Com permissões restritas, escrita exige a permissão da área (`MESSAGES_SEND`, `TEMPLATES_WRITE`, `CAMPAIGNS_SEND`, `CONTACTS_WRITE`, `AUTOMATIONS_MANAGE`) e `READ` libera só `GET` em mensagens, campanhas, templates, formulários, cobranças, automações e números; as demais leituras (contatos, conversas, opt-outs, carteira, `/auth/me`) exigem `ADMIN`.
+- Permissões: chave criada sem escopo nem permissões nasce de envio (`READ`, `MESSAGES_SEND`, `CAMPAIGNS_SEND`); acesso total (`ADMIN`) só quando pedido. Com permissões restritas, escrita exige a permissão da área (`MESSAGES_SEND`, `TEMPLATES_WRITE`, `CAMPAIGNS_SEND`, `CONTACTS_WRITE`, `AUTOMATIONS_MANAGE`) e `READ` libera `GET` em mensagens, campanhas, templates, formulários, cobranças, automações, números, contatos, conversas, extrato, saldo (`/dashboard/wallet/balance`) e métricas; as demais leituras (opt-outs, smart links, recarga automática, preços, `/auth/me`, exportação LGPD) exigem `ADMIN`. As entregas de webhook pedem `WEBHOOKS_MANAGE`.
 - Rate limit por usuário dono da chave: 1.200 leituras e 3.000 escritas por minuto. Toda resposta traz `X-RateLimit-Remaining`; ao estourar, `429 RATE_LIMIT_EXCEEDED` com `Retry-After`.
 - Painel: https://app.ararahq.com
 - Content-Type: `application/json`
 - Telefones: E.164 (`+5511999999999`). `receiver` também aceita `whatsapp:+55...` e `55...`; use `+55...`.
-- Erros: `{ "error": { "code": "...", "message": "...", "details": {} } }` — 400 input inválido · 401 chave inválida, revogada ou expirada · 402 saldo insuficiente · 403 header `Authorization` ausente, chave sem permissão para a rota, ou regra de plano/conta (com `code`) · 404 não achou · 409 conflito · 422 regra de envio (com `code` específico) · 429 limite (honre `Retry-After`) · 5xx
+- Erros: `{ "error": { "code": "...", "message": "...", "details": {} } }` — 400 input inválido · 401 chave inválida, revogada ou expirada · 402 saldo insuficiente · 403 header `Authorization` ausente, chave sem permissão para a rota, rota inexistente, ou regra de plano/conta (com `code`) · 404 não achou · 409 conflito · 422 regra de envio (com `code` específico) · 429 limite (honre `Retry-After`) · 5xx
 - Listas: params `page` (começa em 0) e `size`. O envelope muda por rota: `GET /v1/templates` e `GET /v1/smart-links/whatsapp` → `{ data, pagination: { page, size, totalElements, totalPages } }`; `GET /v1/campaigns` → `{ content, totalPages, totalElements }`; `GET /v1/conversations` e `GET /v1/wallet/transactions` → `{ content, page, size, totalElements, totalPages }`; `GET /v1/contacts` → `{ contacts, total, page, size, totalPages }`; `GET /dashboard/messages` → `{ messages, total, page, size, totalPages }`; `GET /v1/opt-outs` → `{ items, total }`, sem paginação.
 - Idempotência (header `Idempotency-Key`, 1 a 255 caracteres, não expira; derive do seu evento, não de UUID aleatório): opcional em `POST /v1/messages` e `POST /v1/messages/batch` (mesma chave devolve a mensagem ou o lote original, sem reenviar nem cobrar; em `/v1/messages` o corpo não é comparado); **obrigatória** em `POST /v1/campaigns` (mesma chave devolve a campanha já criada). Chave inválida: `400 INVALID_IDEMPOTENCY_KEY`.
-- 401/403 de autenticação e 404/403 de `GET /v1/messages/{id}` não seguem o envelope de erro
+- 401/403 de autenticação e o 403 de `GET /v1/messages/{id}` (mensagem de outro usuário) não seguem o envelope de erro. Caminho inexistente responde em geral 403, não 404
 
 ## Mensagens
 
 - `POST /v1/messages` — envia 1 mensagem. Fora da janela de 24h só template aprovado; dentro, texto livre.
   Template: `{ "receiver": "+5511999999999", "templateName": "confirmacao_compra", "templateVariables": ["#123"], "sender?": "+55...", "scheduled_at?": "ISO 8601" }`
   Janela aberta: `{ "receiver": "+55...", "type": "text", "body": "..." }` — `type` também aceita `interactive`, `location`, `reaction`
-  Resposta 202: `{ "id": "ara_msg_...", "status": "PENDING", "mode": "LIVE", "sender", "receiver", "body", "cost", "reason" }`
+  Resposta 202: `{ "id": "ara_msg_...", "status": "PENDING", "mode": "LIVE", "channel": "WHATSAPP", "sender", "receiver", "body", "cost", "reason", "providerErrorCode" }`
+  Outros canais: `channel: "sms"` (só `body`) ou `"email"` (`body`, `html`, `subject`, `replyToEmail`; `receiver` é o e-mail). Campo de WhatsApp nesses canais → 422
   Pré-requisitos do envio: plano ativo, contratado com o time de vendas (senão `403 ACCOUNT_NOT_ACTIVATED`), número conectado (senão `403 NO_DEDICATED_NUMBER`), template aprovado e saldo. Não existe envio de demonstração gratuito para conta nova.
 - `POST /v1/messages/batch` — envio em lote (até 1000 por chamada, mesmo template)
-- `GET /v1/messages/{id}` — status (`PENDING`, `SCHEDULED`, `PROCESSING`, `SENT`, `DELIVERED`, `READ`, `FAILED`, `CANCELED`), custo e `reason` quando falha
+- `GET /v1/messages/{id}` — status (`PENDING`, `SCHEDULED`, `PROCESSING`, `SENT`, `DELIVERED`, `READ`, `FAILED`, `CANCELED`, `WAITING_BALANCE`, `WAITING_LIMIT`), custo e `reason` quando falha
 - `POST /v1/conversations/window-status` — `{ "phones": ["+5511999999999"] }` (até 200) → `{ "results": [{ "phone", "isWindowOpen", "windowExpiresAt", "hoursRemaining", "conversationId" }], "truncated" }`
   Formato do telefone: só dígitos com DDI, com ou sem `+` (`+5511999999999` ou `5511999999999`). A rota não normaliza como o envio: `whatsapp:+55...`, espaços, parênteses e hífens não casam e voltam como janela fechada. A busca tolera o `+` e o nono dígito de celular brasileiro. `phone` volta igual ao enviado.
 
@@ -215,12 +216,12 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 
 ## Campanhas (envio em massa)
 
-- `POST /v1/campaigns` — `{ "name", "templateName", "contacts": [{ "to": "+55...", "variables": [] }], "sender?" }` com header `Idempotency-Key` obrigatório — 200 `{ id, name, status, totalMessages, totalCost, scheduledAt }`, expande assíncrono. Sem o header a resposta hoje é `500 INTERNAL_SERVER_ERROR`, não `400`.
+- `POST /v1/campaigns` — `{ "name", "templateName", "contacts": [{ "to": "+55...", "variables": [] }], "sender?" }` com header `Idempotency-Key` obrigatório — 200 `{ id, name, status, totalMessages, totalCost, scheduledAt }`, expande assíncrono. Sem o header: `400 MISSING_PARAMETER`.
 - `GET /v1/campaigns` · `GET /v1/campaigns/{id}` · `GET /v1/campaigns/estimate` · `POST /v1/campaigns/{id}/cancel`
 
 ## Contatos
 
-- `POST /v1/contacts/batch` — upsert até 1000: `[{ "name", "phone", "email?", "attributes?" }]`
+- `POST /v1/contacts/batch` — upsert até 5000: `[{ "name", "phone", "email?", "attributes?" }]`
 - `GET /v1/contacts` (busca `?q=`) · `GET /v1/contacts/{phone}` · `PATCH /v1/contacts/{phone}` · `GET /v1/contacts/{phone}/messages` · `GET /v1/contacts/stats` · `GET /v1/contacts/tags` · `GET /v1/contacts/export`
 - LGPD: `GET /v1/contacts/{phone}/lgpd/export` · `DELETE /v1/contacts/{phone}/lgpd`
 
@@ -235,7 +236,7 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 
 ## API Keys
 
-- Gestão de chaves é só pelo painel (https://app.ararahq.com/dashboard/apikeys). Permissões: `READ`, `MESSAGES_SEND`, `TEMPLATES_WRITE`, `CAMPAIGNS_SEND`, `CONTACTS_WRITE`, `WEBHOOKS_MANAGE`, `AUTOMATIONS_MANAGE` (opt-in).
+- Gestão de chaves é só pelo painel (https://app.ararahq.com/dashboard/apikeys). Permissões: `READ`, `MESSAGES_SEND`, `TEMPLATES_WRITE`, `CAMPAIGNS_SEND`, `CONTACTS_WRITE`, `WEBHOOKS_MANAGE`, `AUTOMATIONS_MANAGE` (opt-in). Sem escolha, a chave nasce de envio. Escopo desconhecido ou `expiresAt` ilegível: `422`.
 
 ## Números WhatsApp
 
@@ -260,7 +261,7 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 - Preço por mensagem = (tarifa Meta do país de destino por categoria + US$ 0,001 do provedor) × câmbio da Arara (R$ 5,85 em set/2026), sem taxa da Arara. Referência Brasil: MARKETING ≈ R$ 0,37 · UTILITY e AUTHENTICATION ≈ R$ 0,046 · texto livre na janela 24h ≈ R$ 0,006 · mensagem recebida ≈ R$ 0,006 (só custo do provedor).
 - Envio que falha é estornado na carteira. Sem saldo → `402 INSUFFICIENT_FUNDS`. A mensalidade não inclui créditos; a carteira é recarregada à parte.
 - `GET /v1/pricing/current?market=BR` — preço vigente por categoria + rate card Meta por mercado · `GET /v1/wallet/calculate?amountCents=10000` — quantas mensagens o valor compra · `GET /v1/campaigns/estimate` — custo de campanha
-- `GET /v1/wallet/transactions` · `GET /v1/wallet/auto-recharge` · `PATCH /v1/wallet/auto-recharge`
+- `GET /v1/wallet/transactions` · `GET /v1/wallet/auto-recharge` (alterar: só pessoa logada, no painel)
 - Recarga e assinatura são feitas só pelo painel; não há rota de pagamento para chave de API.
 
 ## Smart Links
@@ -286,9 +287,9 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 - Passo `question` em `POST /v1/automations`: `config: { mode: buttons | list | template, text, buttonText, options: [{ id, title, match }], timeoutMinutes, retryText, templateName, variables }` e `branches: { <id da opção> | __timeout | __other: [passos] }`. Caminhos não se juntam; até 2 níveis de pergunta. `buttons` (até 3 opções, título até 20) e `list` (até 10, título até 24) só com a janela de 24h aberta; fora dela a primeira pergunta é `template` com respostas rápidas.
 - Resposta reconhecida pelo id do botão, depois pelo texto contra `match` e `title`, sem maiúsculas nem acentos. Primeiro erro repete a pergunta (`retryText`); segundo segue `__other` ou para. Variáveis `resposta_1`, `resposta_1_texto`, `resposta_2`...
 - Gatilho `button.replied` com `triggerConfig: { replyId, templateName? }` (em resposta rápida de template o `replyId` é o texto do botão); variáveis `reply_id` e `reply_title`.
-- `GET /v1/automations/{id}/runs` · `GET /v1/automations/{id}/runs/{runId}/events` (paginados). Status: RUNNING, WAITING_REPLY, COMPLETED, STOPPED, FAILED.
+- `GET /v1/automations/{id}/runs` · `GET /v1/automations/{id}/runs/{runId}/events` (paginados). Status: RUNNING, WAITING_REPLY, WAITING_PAYMENT, COMPLETED, STOPPED, FAILED.
 - Passo `wait_payment`: `config: { timeoutMinutes (1 a 43200), referenceId? }`, `branches: { paid, unpaid }`. Execução fica `WAITING_PAYMENT`. Gatilhos `charge.paid` e `charge.expired` com variáveis `reference_id`, `amount_cents`, `description`.
-- Ciclo de vida pela API: `GET/POST /v1/automations` · `GET/PUT/DELETE /v1/automations/{id}` · `PUT /v1/automations/{id}/active` · `GET /v1/automations/catalog` · `GET /v1/automations/pricing`. Escrita exige permissão `AUTOMATIONS_MANAGE` da chave (opt-in), leitura exige `READ`. Nasce sempre desligada; editar automação ligada com execução esperando resposta ou pagamento encerra essa execução (`stoppedReason: "automação editada"`). `costPerRunBrl` soma o caminho mais caro. Sem `Idempotency-Key` em `POST /v1/automations` hoje.
+- Ciclo de vida pela API: `GET/POST /v1/automations` · `GET/PUT/DELETE /v1/automations/{id}` · `PUT /v1/automations/{id}/active` · `GET /v1/automations/catalog` · `GET /v1/automations/pricing`. Escrita exige permissão `AUTOMATIONS_MANAGE` da chave (opt-in), leitura exige `READ`. Nasce sempre desligada; editar automação ligada com execução esperando resposta ou pagamento encerra essa execução (`stoppedReason: "automação editada"`). `costPerRunBrl` soma o caminho mais caro. `POST /v1/automations` aceita `Idempotency-Key` (opcional).
 
 ## Brain (IA que responde)
 
@@ -305,16 +306,17 @@ Mensagem recebida do cliente (atenção: campos em snake_case, telefones só com
 ## Webhooks (eventos que a Arara envia para você)
 
 - Configuração da URL e do secret: só pelo painel (https://app.ararahq.com/dashboard/webhooks). Não funciona com chave de API.
+- Histórico, reenvio e teste por API (permissão `WEBHOOKS_MANAGE`): `GET /v1/webhooks/deliveries` · `GET /v1/webhooks/deliveries/{id}` · `POST /v1/webhooks/deliveries/{id}/retry` · `POST /v1/webhooks/deliveries/test`
 - Corpo: `{ event, apiVersion, data, timestamp, organizationId }`. Headers: `X-Arara-Event`, `X-Arara-Delivery-Id`, `X-Arara-Api-Version`, `X-Arara-Timestamp`, `X-Arara-Signature`.
 - Assinatura: valide antes de processar. `X-Arara-Signature` = `sha256=` + hex(HMAC-SHA256(secret, "{X-Arara-Timestamp}.{corpo bruto}")), comparação constant-time.
 - Entrega: responda 2xx em até 5s. 5 tentativas no total (esperas de 30s, 2min, 15min, 1h). Deduplique por `X-Arara-Delivery-Id`. Endpoint é desativado após 50 falhas seguidas e 30 min sem nenhum acerto.
-- Eventos: `message.status_updated`, `message.received`, `message.echo`, `message.link_clicked`, `message.flow_reply`, `template.updated`, `template.category_changed`, `template.quality_updated`, `campaign.completed`, `conversation.needs_human`, `number.status`, `number.tier_updated`, `number.name_status`, `account.review`, `account.capability`, `charge.sent`, `charge.paid`, `charge.failed`, `charge.canceled`, `charge.expired`, `webhook.test`.
+- Eventos: `message.status_updated`, `message.received`, `message.echo`, `message.link_clicked`, `message.flow_reply`, `template.updated`, `template.category_changed`, `template.quality_updated`, `campaign.completed`, `conversation.needs_human`, `number.status`, `number.tier_updated`, `number.name_status`, `account.review`, `account.capability`, `charge.sent`, `charge.paid`, `charge.failed`, `charge.canceled`, `charge.expired`, `attendance.closed`, `attendance.reopened`, `webhook.test`.
 - `status` em `message.status_updated` vem em minúsculas (`queued`, `scheduled`, `processing`, `sent`, `delivered`, `read`, `failed`, `canceled`); no REST vem em maiúsculas.
 - Payload de cada evento: https://docs.ararahq.com/webhooks/events
 
 ## Mídia
 
-- `POST /v1/media/upload` — upload para header de template / mensagem de mídia. Aceita só imagem (até 5 MB) e PDF (até 100 MB); outros tipos respondem 400. Resposta: `{ url, directUrl }`.
+- `POST /v1/media/upload` — upload para header de template / mensagem de mídia. Aceita imagem (até 5 MB), PDF, Word, Excel, PowerPoint, TXT e CSV (até 100 MB), vídeo e áudio (até 16 MB); outros tipos respondem 400. Resposta: `{ url, directUrl }`.
 
 ## Conta e sessão
 
@@ -339,12 +341,12 @@ Síncronos (envelope `{ error: { code } }`):
 - Limites de envio → `429 SEND_RATE_LIMITED` (com `Retry-After`) ou `429 MARKETING_FREQUENCY_EXCEEDED` (sem `Retry-After`).
 
 Assíncronos (status `FAILED` via webhook `message.status_updated`, campo `errorDetails`):
-- Número sem WhatsApp ou formato inválido; variáveis do payload não batem com o template; arquivo de mídia acima do limite do upload (imagem 5 MB, PDF 100 MB).
+- Número sem WhatsApp ou formato inválido; variáveis do payload não batem com o template; arquivo de mídia acima do limite do upload (imagem 5 MB, documento 100 MB, vídeo e áudio 16 MB).
 
 ## Ferramentas prontas
 
-- MCP Server `@ararahq/mcp` v6 (agentes de IA operam a conta em linguagem natural), 9 tools: `whoami`, `send_whatsapp`, `broadcast`, `campaign_report`, `check_status`, `create_template`, `save_contacts`, `opt_out`, `read_conversation`. Local: `npx -y @ararahq/mcp login` e cliente stdio com `npx -y @ararahq/mcp --stdio`. Hospedado: Streamable HTTP em `https://mcp.ararahq.com/mcp` com OAuth — https://docs.ararahq.com/mcp-server
-- SDKs: Node `@ararahq/sdk` 2.0.0 (npm), Python `ararahq-sdk` 2.0.0 (PyPI), PHP `ararahq/sdk` 2.0.0 (Packagist), Java `com.ararahq:arara-java-sdk` 2.0.0 (GitHub Packages, exige usuário e token do GitHub; não está no Maven Central), Go `github.com/ararahq/arara-go-sdk` v1.0.0 (tag no GitHub), Ruby `ararahq` 1.0.0 (RubyGems) — https://docs.ararahq.com/sdks
+- MCP Server `@ararahq/mcp` v7 (agentes de IA operam a conta em linguagem natural), 9 tools do dia a dia (mais automações, caixa de entrada, lembretes, equipe, links e números): `whoami`, `send_whatsapp`, `broadcast`, `campaign_report`, `check_status`, `create_template`, `save_contacts`, `opt_out`, `read_conversation`. Local: `npx -y @ararahq/mcp login` e cliente stdio com `npx -y @ararahq/mcp --stdio`. Hospedado: Streamable HTTP em `https://mcp.ararahq.com/mcp` com OAuth — https://docs.ararahq.com/mcp-server
+- SDKs: Node `@ararahq/sdk` 3.0.0 (npm), Python `ararahq-sdk` 2.1.0 (PyPI), PHP `ararahq/sdk` 2.1.0 (Packagist), Java `com.ararahq:arara-java-sdk` 2.1.0 (Maven Central), Go `github.com/ararahq/arara-go-sdk` v1.1.0 (tag no GitHub), Ruby `ararahq` 1.1.0 (RubyGems); todos enviam WhatsApp, SMS e e-mail e conferem a assinatura do webhook — https://docs.ararahq.com/sdks
 - CLI `arara` (Go): `curl -fsSL https://raw.githubusercontent.com/ararahq/cli/main/install.sh | sh`, `go install github.com/ararahq/cli/cmd/arara@latest` ou binário em GitHub Releases. `arara login`, `arara send`, `arara api` — https://docs.ararahq.com/cli
 - Coleção Postman: https://github.com/ararahq/arara-postman
 

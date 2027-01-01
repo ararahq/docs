@@ -111,7 +111,7 @@ Você precisa de Node 18 ou mais novo e de acesso ao [painel](https://app.ararah
 </Steps>
 
 <Note>
-  A URL é uma por organização e só se configura pelo painel. Chave de API não dá acesso a essa configuração. O histórico de entregas, o reenvio e o evento de teste também ficam só no painel.
+  A URL é uma por organização e só se configura pelo painel. Chave de API não dá acesso a essa configuração. O histórico de entregas, o reenvio e o evento de teste estão no painel e também na API, em `/v1/webhooks/deliveries` (permissão `WEBHOOKS_MANAGE`).
 </Note>
 
 A lista de eventos e o formato do corpo estão em [Eventos](/webhooks/events).
@@ -211,7 +211,7 @@ Cada entrega tem até 5 tentativas:
 | 4ª | 15 minutos depois da 3ª falha |
 | 5ª | 1 hora depois da 4ª falha |
 
-Depois da 5ª falha a entrega é marcada como falha definitiva e a organização recebe um alerta no painel. Você ainda pode reenviá-la pelo histórico de entregas.
+Depois da 5ª falha a entrega é marcada como falha definitiva e a organização recebe um alerta no painel. Você ainda pode reenviá-la pelo histórico de entregas ou por `POST /v1/webhooks/deliveries/{id}/retry`.
 
 ### Desativação automática
 

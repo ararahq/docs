@@ -7,7 +7,7 @@ description: 'SDK Go oficial da Arara (github.com/ararahq/arara-go-sdk): só bib
 ## Instalar
 
 ```bash
-go get github.com/ararahq/arara-go-sdk@v1.0.0
+go get github.com/ararahq/arara-go-sdk@v1.1.0
 ```
 
 Requer Go 1.22+. Sem dependências externas (`net/http`, `encoding/json`, `context`).
@@ -81,7 +81,7 @@ Rode:
 
 ```bash
 go mod init exemplo
-go get github.com/ararahq/arara-go-sdk@v1.0.0
+go get github.com/ararahq/arara-go-sdk@v1.1.0
 ARARA_API_KEY=ara_live_... go run .
 ```
 
@@ -105,6 +105,16 @@ Para responder dentro da janela de 24h, mande `Body` em vez de `TemplateName`:
 _, err = client.Messages.Send(ctx, &arara.SendMessageRequest{
     Receiver: "whatsapp:+5511999999999",
     Body:     "Oi! Vi sua dúvida e respondo já já.",
+})
+```
+
+Para SMS ou e-mail, preencha `Channel` (`"sms"` ou `"email"`) com `Body`; e-mail aceita também `Subject`, `HTML` e `ReplyToEmail`:
+
+```go
+_, err = client.Messages.Send(ctx, &arara.SendMessageRequest{
+    Receiver: "+5511999999999",
+    Channel:  "sms",
+    Body:     "Seu código é 1234",
 })
 ```
 
@@ -191,25 +201,23 @@ detail, err := client.Campaigns.Get(ctx, campaign.ID)
 
 ## Webhooks
 
-O SDK não tem helper de webhook. Valide `X-Arara-Signature` com `crypto/hmac` sobre `"{X-Arara-Timestamp}.{corpo cru}"` e compare com `hmac.Equal`. Detalhes em [Webhooks](/webhooks).
+Valide a assinatura com `arara.VerifyWebhookSignature`, sobre o corpo lido com `io.ReadAll`, antes de decodificar o JSON:
 
 ```go
-const toleranceSeconds = 300
-
-func validSignature(secret, timestamp, signature string, body []byte) bool {
-    sent, err := strconv.ParseInt(timestamp, 10, 64)
-    if err != nil || math.Abs(float64(time.Now().Unix()-sent)) > toleranceSeconds {
-        return false
-    }
-    mac := hmac.New(sha256.New, []byte(secret))
-    mac.Write([]byte(timestamp + "."))
-    mac.Write(body)
-    expected := "sha256=" + hex.EncodeToString(mac.Sum(nil))
-    return hmac.Equal([]byte(expected), []byte(signature))
+body, err := io.ReadAll(r.Body)
+if err != nil || !arara.VerifyWebhookSignature(
+    os.Getenv("ARARA_WEBHOOK_SECRET"), // whsec_..., do painel
+    r.Header.Get(arara.WebhookTimestampHeader),
+    r.Header.Get(arara.WebhookSignatureHeader),
+    body,
+    arara.DefaultWebhookTolerance,
+) {
+    w.WriteHeader(http.StatusUnauthorized)
+    return
 }
 ```
 
-Chame com `r.Header.Get("X-Arara-Timestamp")`, `r.Header.Get("X-Arara-Signature")` e o corpo lido com `io.ReadAll(r.Body)`, antes de decodificar o JSON.
+Detalhes em [Webhooks](/webhooks).
 
 ## Recursos disponíveis
 
@@ -218,7 +226,7 @@ Todo método recebe `context.Context` como primeiro argumento.
 | Recurso | Acesso | Métodos |
 |---|---|---|
 | Messages | `client.Messages` | `Send`, `SendBatch`, `Get`, `ListByBatch` |
-| Templates | `client.Templates` | `List`, `FindByName`, `Create`, `Get`, `GetStatus`, `Delete`, `Analytics`, `TemplateAnalytics` |
+| Templates | `client.Templates` | `List`, `FindByName`, `Create`, `Get`, `GetStatus`, `Delete`, `ListAnalytics`, `TemplateAnalytics` |
 | Campaigns | `client.Campaigns` | `Create`, `List`, `Estimate`, `Get`, `Cancel` |
 | Contacts | `client.Contacts` | `List`, `ImportBatch`, `Stats`, `ReactivationCandidates`, `ListTags`, `Get`, `Update`, `Messages` |
 | Conversations | `client.Conversations` | `List`, `LeadStats`, `Messages`, `Reply`, `UpdateStatus`, `WindowStatus` |
@@ -227,6 +235,8 @@ Todo método recebe `context.Context` como primeiro argumento.
 | Smart links | `client.SmartLinks` | `Create`, `Update`, `List`, `Stats` |
 | Auth | `client.Auth` | `Me` (exige chave de API ADMIN) |
 | Opt-outs | `client.OptOuts` | `List`, `Get`, `Create`, `Delete` (exige chave de API ADMIN) |
+
+Alterar a recarga automática é só para pessoa logada, no painel: com chave de API a resposta é `403 DASHBOARD_ONLY`.
 
 Exemplo de contatos e conversas:
 
@@ -254,7 +264,7 @@ _, err = client.Conversations.Reply(ctx, &arara.ConversationReplyRequest{
     Endpoints REST por baixo do SDK.
   </Card>
   <Card title="CLI" icon="terminal" href="/cli">
-    Envio e escuta de webhooks pelo terminal.
+    Envio e consultas pelo terminal.
   </Card>
 </CardGroup>
 

@@ -116,7 +116,7 @@ Os dois endpoints, o formato de resposta e as tabelas de `status` e `kind` estã
 | `charge.paid` | Não | Qualquer cobrança da organização foi paga. |
 | `charge.expired` | Não | Uma cobrança venceu sem pagamento. |
 
-Os gatilhos `webhook`, `cart.abandoned` e `payment.failed` podem aparecer em automações antigas, mas não disparam mais.
+Os gatilhos `webhook`, `cart.abandoned`, `payment.failed` e `purchase.canceled` podem aparecer em automações antigas, mas não disparam mais.
 
 Só `button.replied` exige `triggerConfig`, com `{ "replyId": "...", "templateName?": "..." }`. Os demais ignoram o campo. Gatilho inexistente é recusado com `400 AUTOMATION_TRIGGER_INVALID`; `triggerConfig` inválido em `button.replied` (sem `replyId`), com `400 AUTOMATION_TRIGGER_CONFIG_INVALID`.
 
@@ -258,7 +258,7 @@ Veja a [lista de erros](/erros) para os códigos genéricos (autenticação, pla
 
 ## Idempotência
 
-`POST /v1/automations` não aceita `Idempotency-Key` hoje: chamar duas vezes cria duas automações. Isso está sendo adicionado por outra frente; confira a mudança antes de depender de retry automático nesse endpoint.
+`POST /v1/automations` aceita `Idempotency-Key` (opcional): repetir a chave na mesma organização devolve a automação já criada. Sem a chave, chamar duas vezes cria duas automações.
 
 ## Próximos passos
 

@@ -200,7 +200,7 @@ if (WebhookUtils.isMessageStatusEvent(payload)) {
 ```
 
 <Note>
-  O tipo `MessageStatusData` do SDK 2.0.0 declara `messageId`, mas a API envia nesse campo o UUID interno. O id `ara_msg_...` (o mesmo devolvido no envio) está em `data.id`, que o tipo não declara: leia-o com um cast, por exemplo `(payload.data as { id?: string }).id`.
+  Em `MessageStatusData`, o id `ara_msg_...` (o mesmo devolvido no envio) está em `data.id`. O SDK também confere a assinatura, com `WebhookUtils.verifySignature` ([SDK Node](/sdks/node#webhooks)), no lugar do código manual.
 </Note>
 
 ## Consultar status de uma mensagem

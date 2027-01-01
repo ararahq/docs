@@ -37,8 +37,8 @@ Trate primeiro pelo status HTTP. Só leia `error.code` quando `error` for um obj
 
 | Situação | Corpo | O que fazer |
 |---|---|---|
-| Falha de autenticação: `401`, `403` e `503` do filtro de chave de API | JSON padrão do Spring: `{ "timestamp", "status", "error", "path" }`. Aqui `error` é uma string. | Decida pelo status. Veja [Autenticação](/api-reference/authentication#erros-de-autenticação). |
-| `GET /v1/messages/{id}`: `404` e `403` (mensagem de outro usuário) | Vazio. | Confira o `id` e a chave usada. |
+| Falha de autenticação: `401` e `403` | `{ "timestamp", "status", "error", "path" }`. Aqui `error` é uma string. | Decida pelo status. Veja [Autenticação](/api-reference/authentication#erros-de-autenticação). |
+| `GET /v1/messages/{id}`: `403` (mensagem de outro usuário) | Vazio. | Confira o `id` e a chave usada. |
 | Alguns `404` de conversas e smart link | Vazio. | Confira o id na URL. |
 | Algumas validações de conversas, upload de mídia e histórico | `{ "error": "mensagem" }`, com `error` como string. | Leia a string e corrija a chamada. |
 
@@ -47,11 +47,12 @@ Trate primeiro pelo status HTTP. Só leia `error.code` quando `error` for um obj
 | HTTP | Código | Quando | O que fazer |
 |---|---|---|---|
 | `401` | sem `code` | Chave inexistente, revogada, expirada, que não começa com `ara_live_`, ou IP fora da allowlist. | Use uma chave válida. Confira expiração e allowlist no painel. |
-| `403` | sem `code` | Header `Authorization` ausente, Bearer que não começa com `ara_`, chave sem permissão para a rota, ou rota que não aceita chave de API. | Envie o header. Confira as [permissões](/api-reference/authentication#permissões) da chave. |
-| `503` | sem `code` | Autenticação indisponível no momento. Traz `Retry-After: 5`. | Espere e repita. |
+| `403` | sem `code` | Header `Authorization` ausente, Bearer que não começa com `ara_`, chave sem permissão para a rota, rota que não aceita chave de API, ou rota inexistente. | Confira o caminho, envie o header e confira as [permissões](/api-reference/authentication#permissões) da chave. |
+| `503` | `SERVICE_UNAVAILABLE` | Autenticação indisponível no momento. Traz `Retry-After: 5`. | Espere e repita. |
 | `403` | `RESOURCE_FORBIDDEN` | Recurso de outra organização, ou operação que só o painel faz (ex.: gerir chaves). | Confira o id. Faça a operação pelo painel. |
-| `403` | `FORBIDDEN` | Acesso negado por regra de segurança. | Leia `message`. Não repita sem corrigir. |
+| `403` | `FORBIDDEN` | Acesso negado por regra de segurança, como um `sender` que não é da organização. | Leia `message`. Não repita sem corrigir. |
 | `401` | `API_KEY_REQUIRED` | Rota que só aceita chave de API foi chamada com sessão de usuário. | Chame com chave de API. |
+| `403` | `DASHBOARD_ONLY` | Escrita que só uma pessoa logada faz (equipe, plano, assinatura, recarga automática, dados fiscais, conexão de cobrança), chamada com chave de API. | Faça pelo [painel](https://app.ararahq.com). Veja [Autenticação](/api-reference/authentication#o-que-só-uma-pessoa-logada-faz). |
 | `403` | `VIEWER_READ_ONLY` | A chave pertence a um usuário com papel Leitor, que só acessa rotas de acompanhamento. | Use a chave de um usuário com permissão de escrita. |
 
 ## Plano, conta e carteira
@@ -67,7 +68,6 @@ Trate primeiro pelo status HTTP. Só leia `error.code` quando `error` for um obj
 | `403` | `ACCOUNT_BANNED` | vazio | Conta banida. | Fale com o suporte. |
 | `403` | `ORGANIZATION_SUSPENDED` | vazio | Organização suspensa (decisão administrativa ou taxa de falha alta). | Pare os envios e fale com o suporte. |
 | `403` | `NO_DEDICATED_NUMBER` | vazio | A organização não tem número conectado, ou a operação exige número dedicado. | Conecte um número em [Números](https://app.ararahq.com/dashboard/numeros). |
-| `403` | `IP_BLOCKED` | vazio | IP bloqueado. | Fale com o suporte. |
 | `502` | `PAYMENT_PROVIDER_UNAVAILABLE` | vazio | Provedor de pagamento fora do ar. | Tente de novo em alguns minutos. |
 
 Os planos atuais não têm limite de templates. Contas no plano Free legado têm teto de 3 templates aprovados e recebem `403 PLAN_LIMIT_REACHED` com `details.feature` = `TEMPLATES`.
@@ -84,13 +84,12 @@ Recusas antes do envio, em `POST /v1/messages`, `POST /v1/messages/batch` e camp
 | `422` | `TEMPLATE_PAUSED` | `templateName`, `providerStatus` | Template pausado pela Meta. | Pare a campanha e revise o conteúdo. |
 | `422` | `TEMPLATE_NOT_SENDABLE` | `templateName`, `providerStatus` | Template pendente, reprovado ou desativado. | Aguarde a aprovação ou corrija o template. |
 | `422` | `TEMPLATE_VARIABLES_MISMATCH` | `templateName`, `expected`, `received` | Quantidade de variáveis diferente do template. | Envie `expected` valores em `templateVariables`. |
-| `422` | `SENDER_NOT_ALLOWED` | `requestedSender`, `reason` | `sender` não pertence à organização ou não pode ser usado. | Use um número listado em `GET /v1/organizations/me/numbers`. |
+| `403` | `FORBIDDEN` | vazio | `sender` não pertence à organização. | Use um número listado em `GET /v1/organizations/me/numbers`. |
 | `422` | `UNPROCESSABLE_ENTITY` | vazio | Regra de negócio sem código próprio. Exemplos: telefone inválido ou saldo insuficiente em `/v1/messages/batch`. | Leia `message`. |
 | `403` | `NUMBER_BLOCKED` | vazio | O destinatário falhou repetidamente (inválido ou sem WhatsApp). | Remova o contato da base. |
 | `403` | `FRAUD_SUSPECTED` | `reason` | Padrão de envio com sinal de abuso. | Pare e fale com o suporte. |
 | `409` | `CONFLICT` | vazio | Template não encontrado na organização. | Confira `templateName`. |
 | `409` | `IDEMPOTENCY_CONFLICT` | vazio | `Idempotency-Key` reutilizada com outro telefone ou outras variáveis, só nas rotas de envio por webhook. `POST /v1/messages` não compara o corpo e devolve a mensagem original. | Use uma chave por intenção de envio. |
-| `409` | `PROVIDER_NOT_RESOLVED` | `sender` | O número ainda não está pronto para enviar. | Reconecte em [Números](https://app.ararahq.com/dashboard/numeros). |
 | `409` | `SALES_ONLY` | `salesUrl` | Conta sem plano pago tentou comprar um plano pelo painel ou pela API. A contratação é feita com o time de vendas. | Abra `details.salesUrl` ou fale com o [time de vendas](https://ararahq.com/contato#vendas). |
 | `429` | `SEND_RATE_LIMITED` | `scope`, `limit` | Teto de envio (inclui o limite diário da chave). Traz `Retry-After`. | Espere o `Retry-After` e repita. |
 | `429` | `BATCH_BUSY` | vazio | Há um lote em processamento. Traz `Retry-After`. | Espere o `Retry-After` e repita. |
@@ -107,7 +106,8 @@ Quando a recusa vem de uma falha reconhecida do provedor, `error.code` é um có
 | `404` | `TEMPLATE_NOT_FOUND` | Template não existe. | Confira o id. |
 | `404` | `CAMPAIGN_NOT_FOUND` | Campanha não existe. | Confira o id. |
 | `404` | `LINK_NOT_FOUND` | Link não existe. | Confira o id. |
-| `404` | `NOT_FOUND` | Rota inexistente. | Confira o caminho e o método. |
+| `404` | `MESSAGE_NOT_FOUND` | Mensagem não existe, ou ainda está na fila logo depois do `202`. | Confira o id ou consulte de novo em instantes. |
+| `404` | `NOT_FOUND` | Caminho inexistente dentro de um recurso que a chave alcança. Fora disso, rota inexistente responde `403` sem `code`. | Confira o caminho e o método. |
 | `409` | `CONFLICT` | Em `POST /v1/templates`: nome duplicado na mesma conta WhatsApp Business, ou conteúdo bloqueado pela moderação. | Troque o nome ou revise o conteúdo. |
 | `400` | `INVALID_PHONE` | Telefone inválido em opt-out ou LGPD. | Use `+5511999999999`. |
 | `400` | `INVALID_AB_TEST` | A campanha veio com `abTest`, e o teste A/B não existe mais. | Tire o campo. |
@@ -118,21 +118,17 @@ Quando a recusa vem de uma falha reconhecida do provedor, `error.code` é um có
 
 | HTTP | Código | Quando | O que fazer |
 |---|---|---|---|
+| `400` | `MISSING_PARAMETER` | Header ou parâmetro obrigatório ausente (`Idempotency-Key` em campanha, `count` na estimativa, `batchId`). `details.param` diz qual. | Envie o que falta. |
 | `400` | `VALIDATION_ERROR` | Campo obrigatório ausente ou regra de validação do corpo. `message` traz a primeira violação. | Corrija o campo citado. |
 | `400` | `INVALID_JSON` | JSON malformado, encoding errado ou campo com tipo divergente. | Valide o JSON e os tipos. |
 | `400` | `INVALID_PATH_PARAM` | Id na URL em formato errado (ex.: nome no lugar de UUID). `details.param` diz qual. | Corrija o id. |
 | `400` | `INVALID_IDEMPOTENCY_KEY` | `Idempotency-Key` vazia, acima de 255 caracteres ou com caractere de controle. | Corrija a chave. |
 | `405` | `METHOD_NOT_ALLOWED` | Método HTTP errado na rota. | Confira o método. |
 | `409` | `CONFLICT` | Conflito de estado. | Leia `message`. |
-| `409` | `CONCURRENT_MODIFICATION` | Operação simultânea no mesmo recurso. | Tente de novo. |
 | `422` | `UNPROCESSABLE_ENTITY` | Regra de negócio sem código próprio. | Leia `message`. |
 | `429` | `RATE_LIMIT_EXCEEDED` | Rate limit geral. Traz `Retry-After` e `X-RateLimit-Remaining`. | Espere o `Retry-After` e repita. |
 | `500` | `INTERNAL_SERVER_ERROR` | Erro interno. | Repita com a mesma `Idempotency-Key`. Se persistir, abra chamado. |
-| `500` | `MISSING_RATE_CARD` | Falha ao precificar. | Tente de novo. |
-
-<Note>
-  Hoje, header ou parâmetro obrigatório ausente (`Idempotency-Key` em campanha, `count` na estimativa, `batchId`) responde `500 INTERNAL_SERVER_ERROR`, não `400`.
-</Note>
+| `503` | `DATABASE_BUSY` | Muitas operações simultâneas na conta. Traz `Retry-After`. | Espere e repita com a mesma `Idempotency-Key`. |
 
 ## Quando repetir a chamada
 

@@ -13,6 +13,17 @@ Histórico de mudanças significativas. Adotamos [SemVer](https://semver.org/lan
 
 ## Dezembro 2026
 
+### SDKs, MCP e CLI, 31/12/2026
+- **Node `@ararahq/sdk` 3.0.0** (major): saem `WebhookUtils.isRevenueRecoveryEvent`, os tipos `RevenueRecoveryData`, `RevenueRecoveryWebhookEvent` e `AbacatePayWebhookEvent` e o `abTest` de `campaigns.create`; `numbers.delete` passa a devolver `void`, `templates.create` devolve o `Template` completo, e um `403` com `{ "error": "texto" }` vira `AraraError`, não `AuthenticationError`. Entram `WebhookUtils.verifySignature`, SMS e e-mail em `messages.send`, `messages.listByBatch`, `media.upload` e `campaigns.estimate` com `sender`.
+- **Python 2.1.0, PHP 2.1.0, Java 2.1.0, Go v1.1.0 e Ruby 1.1.0**: SMS e e-mail no envio e conferência da assinatura do webhook (o PHP já tinha). PHP e Java ganham upload de mídia e envio pela chave com template vinculado. O Java está no Maven Central, sem token do GitHub.
+- **MCP `@ararahq/mcp` 7.1.0**: com chave de API, as ferramentas de equipe respondem `SIGN_IN_REQUIRED`; ajustes em caixa de entrada, lembretes, números, chaves e automações.
+- **CLI 0.3.0**: `arara send --channel sms|email`, `--media-url` e `--sender`; `--profile` vale em todo comando; `--mode test` e `sandbox` são recusados. Saem `arara listen`, `arara logs --tail` e a telemetria.
+
+### Chaves de API, 31/12/2026
+- **Só uma pessoa logada mexe na equipe, no plano e no pagamento**: escritas em `/v1/team/**`, `/v1/billing/**`, `/v1/subscription/**`, plano, dados fiscais, recarga automática, conexões de cobrança e confirmação de ação do suporte respondem `403` a chaves de API, inclusive `ADMIN` (`error.code = DASHBOARD_ONLY`). As leituras não mudam, e o painel e o login do MCP e do CLI continuam iguais. Quem fazia alguma dessas escritas com chave passa a fazer pelo painel.
+- **Chave nova sem escopo nem permissões nasce de envio** (`READ`, `MESSAGES_SEND`, `CAMPAIGNS_SEND`), não mais `ADMIN`. As chaves que já existem mantêm as permissões.
+- **Criação de chave mais estrita**: escopo desconhecido ou `expiresAt` ilegível responde `422`. `SEND_ONLY` é aceito como `SEND`.
+
 ### Funções removidas em 28/12/2026
 Nenhuma conta usou estas funções nos últimos 30 dias, então elas saem sem os 6 meses de aviso.
 

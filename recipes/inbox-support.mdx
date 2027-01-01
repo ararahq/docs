@@ -18,14 +18,7 @@ Ao final, o Brain responde as perguntas repetidas, passa a conversa para o time 
 
 <Steps>
   <Step title="Convide os atendentes">
-    Pelo [painel](https://app.ararahq.com) ou pela API:
-
-    ```bash
-    curl -X POST https://api.ararahq.com/v1/team/invitations \
-      -H "Authorization: Bearer $ARARA_API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{ "emails": ["ana@empresa.com", "carlos@empresa.com"], "role": "AGENT" }'
-    ```
+    Convide pelo [painel](https://app.ararahq.com). Só uma pessoa logada mexe na equipe: chave de API recebe `403`.
 
     Papéis: `OWNER`, `ADMIN`, `DEVELOPER`, `AGENT`, `BILLING`, `VIEWER`. Só `OWNER` e `ADMIN` convidam. `OWNER` não é atribuído por convite, só por transferência. O número de membros é limitado pelo plano.
   </Step>

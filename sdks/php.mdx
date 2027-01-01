@@ -12,7 +12,7 @@ composer require ararahq/sdk
 
 [![Packagist](https://img.shields.io/packagist/v/ararahq/sdk)](https://packagist.org/packages/ararahq/sdk)
 
-Versão estável publicada: **2.0.0**. Requer PHP 8.2+, `ext-json` e `guzzlehttp/guzzle` ^7.0. Autoload PSR-4 no namespace `Arara\`.
+Versão estável publicada: **2.1.0**. Requer PHP 8.2+, `ext-json` e `guzzlehttp/guzzle` ^7.0. Autoload PSR-4 no namespace `Arara\`.
 
 ## Configurar
 
@@ -119,6 +119,15 @@ $sdk->messages->send(
 ```
 
 Cada chamada de `send` leva um header `Idempotency-Key`. Passe `idempotencyKey:` derivado do evento do seu sistema (id do pedido, id da tentativa) para que reenviar o mesmo pedido não duplique a mensagem. Sem ele, o SDK gera um UUID novo por chamada.
+
+Para SMS ou e-mail, informe o canal em `extra`. Os dois aceitam `body`; e-mail aceita também `subject`, `html` e `replyToEmail`:
+
+```php
+$sdk->messages->send('+5511999999999', body: 'Seu código é 1234', extra: ['channel' => 'sms']);
+$sdk->messages->send('ana@example.com', extra: ['channel' => 'email', 'subject' => 'Olá', 'html' => '<p>Olá</p>']);
+```
+
+Para mandar um arquivo dentro da janela de 24h, suba com `$sdk->media->upload($conteudo, $nome, $contentType)` e passe a `url` devolvida em `mediaUrl`, com `body` como legenda.
 
 Para consultar uma mensagem depois do envio, use `$sdk->messages->get($id)`. O status também chega pelo webhook `message.status_updated`.
 
@@ -259,16 +268,17 @@ switch ($event['event']) {
 }
 ```
 
-O helper `isInboundMessageEvent()` de `WebhookUtils` não reconhece o evento atual (ver limitações): compare o campo `event` você mesmo. Detalhes do payload em [Webhooks](/webhooks). Controller Laravel pronto em [Integração Laravel](/integracoes/laravel#webhook).
+`WebhookUtils::isMessageStatusEvent($event)` e `isInboundMessageEvent($event)` identificam os dois eventos acima. Detalhes do payload em [Webhooks](/webhooks). Controller Laravel pronto em [Integração Laravel](/integracoes/laravel#webhook).
 
 ## Recursos disponíveis
 
 | Recurso | Acesso | Métodos |
 |---|---|---|
-| Messages | `$sdk->messages` | `send(receiver, templateName?, variables?, body?, mediaUrl?, extra?, idempotencyKey?)`, `sendBatch(templateName, messages, idempotencyKey?)`, `get($id)` |
+| Messages | `$sdk->messages` | `send(receiver, templateName?, variables?, body?, mediaUrl?, extra?, idempotencyKey?)`, `sendBatch(templateName, messages, idempotencyKey?, sender?)`, `get($id)`, `listByBatch($batchId)`, `sendWithKeyTemplate($payload, $idempotencyKey?)` |
+| Media | `$sdk->media` | `upload($conteudo, $nome, $contentType)` |
 | Templates | `$sdk->templates` | `list()`, `get($id)`, `getStatus($id)`, `create($data)`, `delete($id)`, `analytics($id?, $period)` |
 | Contacts | `$sdk->contacts` | `list()`, `get($phone)`, `update($phone, $data)`, `importBatch()`, `stats()`, `listTags()`, `reactivationCandidates()`, `messages($phone)` |
-| Conversations | `$sdk->conversations` | `list()`, `messages($id)`, `reply($id, $body)`, `updateStatus()`, `leadStats()`, `windowStatus($phones)` |
+| Conversations | `$sdk->conversations` | `list()`, `messages($id)`, `reply($id, $body, $mediaUrl?)`, `updateStatus()`, `leadStats()`, `windowStatus($phones)` |
 | Campaigns | `$sdk->campaigns` | `create($data, $idempotencyKey?)`, `list()`, `get($id)`, `cancel($id)`, `estimate()` |
 | Opt-outs | `$sdk->optOuts` | `list()`, `add($phone, $reason?)`, `get($phone)`, `remove($phone)` |
 | Wallet | `$sdk->wallet` | `transactions()`, `getAutoRecharge()`, `updateAutoRecharge($data)` |
@@ -276,15 +286,16 @@ O helper `isInboundMessageEvent()` de `WebhookUtils` não reconhece o evento atu
 | Smart links | `$sdk->smartLinks` | `create()`, `update()`, `list()`, `stats()` |
 | Auth | `$sdk->auth()` | `me()` (exige chave de administrador) |
 
+Alterar a recarga automática é só para pessoa logada, no painel: com chave de API a resposta é `403 DASHBOARD_ONLY`.
+
 ## Limitações conhecidas
 
 | Método | Problema |
 |---|---|
-| `WebhookUtils::isInboundMessageEvent()` | Compara com `inbound_message`; a API envia `message.received`. |
 | `templates->get/delete` | Precisam do id (UUID). Com o nome a API responde 400. |
 
 <Note>
-  Quem está na 1.8.1 deve atualizar para a 2.0.0 (`composer require ararahq/sdk:^2.0`). Na 1.8.1, `WebhookUtils::verifySignature()` assina só o corpo, sem o timestamp, e nunca bate com `X-Arara-Signature`; `receiver` sem o prefixo `whatsapp:` é recusado pelo SDK; `users` e `organizations` chamam rotas que não existem; e `send` não manda `Idempotency-Key`, mas o retry reenvia o `POST` em 5xx. Veja o [CHANGELOG](https://github.com/ararahq/arara-php-sdk/blob/main/CHANGELOG.md).
+  Quem está na 1.8.1 deve atualizar para a 2.1.0 (`composer require ararahq/sdk:^2.1`). Na 1.8.1, `WebhookUtils::verifySignature()` assina só o corpo, sem o timestamp, e nunca bate com `X-Arara-Signature`; `receiver` sem o prefixo `whatsapp:` é recusado pelo SDK; `users` e `organizations` chamam rotas que não existem; e `send` não manda `Idempotency-Key`, mas o retry reenvia o `POST` em 5xx. Veja o [CHANGELOG](https://github.com/ararahq/arara-php-sdk/blob/main/CHANGELOG.md).
 </Note>
 
 ## Próximos passos

@@ -18,19 +18,33 @@ info:
 
     ## Permissões da chave
 
-    Chave criada sem permissões explícitas tem acesso total (`ADMIN`). Chave
-    com permissões restritas só alcança:
+    Chave criada sem escopo nem permissões nasce de envio (`READ`,
+    `MESSAGES_SEND` e `CAMPAIGNS_SEND`). Acesso total (`ADMIN`) só quando
+    pedido. Chave com permissões restritas só alcança:
 
     - `READ`: `GET` em `/v1/messages`, `/v1/campaigns`, `/v1/templates`,
-      `/v1/flows`, `/v1/automations` e `/v1/organizations/me/numbers`.
+      `/v1/flows`, `/v1/automations`, `/v1/charges`, `/v1/conversations`,
+      `/v1/contacts`, `/v1/organizations/me/numbers`, `/v1/wallet/transactions`,
+      `/dashboard/wallet/balance` e `/dashboard/metrics`.
     - `MESSAGES_SEND`: escrita em `/v1/messages/**`, `POST /v1/media/upload` e
       `POST /v1/flows/{id}/test`.
     - `TEMPLATES_WRITE`: escrita em `/v1/templates/**` e `/v1/flows/**`.
     - `CAMPAIGNS_SEND`: escrita em `/v1/campaigns/**`.
     - `CONTACTS_WRITE`: escrita em `/v1/contacts/**`.
     - `AUTOMATIONS_MANAGE`: escrita em `/v1/automations/**`.
+    - `WEBHOOKS_MANAGE`: `/v1/webhooks/deliveries` (inclusive leitura).
 
     Qualquer outra rota exige `ADMIN`. Fora do escopo, a resposta é `403`.
+
+    Escritas em equipe, plano, assinatura, recarga automática, dados fiscais e
+    conexões de cobrança só uma pessoa logada faz: chave de API recebe `403`
+    (`DASHBOARD_ONLY` para chave `ADMIN`).
+
+    ## Rota inexistente
+
+    Um caminho que não existe (ou que não aceita chave) responde em geral `403`
+    sem `error.code`, e não `404`. Confira o caminho antes de suspeitar das
+    permissões da chave.
 
     ## Rate limit
 
@@ -45,10 +59,10 @@ info:
     { "error": { "code": "ERROR_CODE", "message": "Descrição", "details": {} } }
     ```
 
-    Exceções: falha de autenticação (`401`, `403` e `503` do filtro de chave)
-    volta no formato padrão do Spring (`timestamp`, `status`, `error`, `path`,
-    sem `code`), e alguns `404` e `403` voltam sem corpo.
-  version: 2.1.0
+    Exceções: falha de autenticação (`401` e `403`) volta com `timestamp`,
+    `status`, `error` e `path`, sem `code`; algumas rotas respondem
+    `{ "error": "mensagem" }`; e alguns `404` e `403` voltam sem corpo.
+  version: 2.2.0
   contact:
     name: AraraHQ
     url: https://ararahq.com
@@ -97,9 +111,13 @@ paths:
       operationId: sendMessage
       summary: Enviar mensagem
       description: |
-        Envia uma mensagem de WhatsApp. Mande exatamente **um** conteúdo:
-        `templateName`, `body`, `interactive`, `location` ou `reaction`. Zero ou
-        mais de um responde `400 VALIDATION_ERROR`.
+        Envia uma mensagem de WhatsApp (padrão), SMS ou e-mail, conforme
+        `channel`. Mande exatamente **um** conteúdo: `templateName`, `body` (ou
+        `html`, no e-mail), `interactive`, `location` ou `reaction`. Zero ou mais
+        de um responde `400 VALIDATION_ERROR`.
+
+        SMS aceita só `body`; e-mail aceita `body`, `html`, `subject` e
+        `replyToEmail`. Campo de WhatsApp nesses canais responde `422`.
 
         - Template aprovado (`templateName`) pode ser enviado a qualquer hora.
         - Os demais conteúdos só passam com a janela de 24h aberta. Fora dela:
@@ -216,6 +234,7 @@ paths:
               `details.reason = FIRST_SUBSCRIPTION_REQUIRED`, falta a primeira
               assinatura.
             - `ORGANIZATION_SUSPENDED`, `FRAUD_SUSPECTED`, `PLAN_FEATURE_LOCKED`.
+            - `FORBIDDEN`: `sender` não pertence à organização.
             - `NUMBER_BLOCKED`: destinatário que falhou repetidas vezes (inválido ou
               sem WhatsApp).
           content:
@@ -230,9 +249,7 @@ paths:
                   message: Ative a conta para enviar mensagens.
                   details: { reason: FIRST_SUBSCRIPTION_REQUIRED }
         '409':
-          description: |
-            - `CONFLICT`: template não encontrado na organização.
-            - `PROVIDER_NOT_RESOLVED`: o número de envio não está pronto para enviar.
+          description: '`CONFLICT`: template não encontrado na organização.'
           content:
             application/json:
               schema:
@@ -250,8 +267,6 @@ paths:
               24h fechada.
             - `TEMPLATE_PAUSED`, `TEMPLATE_NOT_SENDABLE`, `TEMPLATE_VARIABLES_MISMATCH`:
               template pausado, não aprovado ou com número de variáveis diferente.
-            - `SENDER_NOT_ALLOWED`: `sender` não pertence à organização ou não pode ser
-              usado.
             - `UNPROCESSABLE_ENTITY`: outras regras de envio sem código próprio.
             - `ararahq-*`: falha reconhecida do provedor, com `details.diagnostic`.
           content:
@@ -343,9 +358,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409':
-          description: |
-            - `CONFLICT`: template não encontrado na organização.
-            - `PROVIDER_NOT_RESOLVED`: o número de envio não está pronto para enviar.
+          description: '`CONFLICT`: template não encontrado na organização.'
           content:
             application/json:
               schema:
@@ -380,7 +393,8 @@ paths:
 
         Só devolve mensagens enviadas pelo mesmo usuário dono da chave. Mensagem de
         outro membro da organização responde `403` sem corpo, e ID inexistente
-        responde `404` sem corpo. Para qualquer mensagem da organização, use
+        responde `404 MESSAGE_NOT_FOUND`. Logo depois do `202`, uma mensagem ainda
+        na fila pode responder `404` por um instante. Para qualquer mensagem da organização, use
         `GET /dashboard/messages/{id}`.
 
         Permissão: `READ`.
@@ -403,7 +417,11 @@ paths:
         '403':
           description: Mensagem de outro usuário (sem corpo) ou chave sem permissão.
         '404':
-          description: Mensagem não encontrada (sem corpo).
+          description: '`MESSAGE_NOT_FOUND`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
         '429': {$ref: '#/components/responses/RateLimited'}
 
@@ -414,7 +432,8 @@ paths:
       summary: Enviar arquivo de mídia
       description: |
         Sobe um arquivo para a Arara quando ele não está hospedado em outro lugar.
-        Aceita imagem até 5 MB e PDF até 100 MB. Use a `url` devolvida na primeira
+        Aceita imagem até 5 MB; PDF, Word, Excel, PowerPoint, TXT e CSV até 100 MB;
+        vídeo (MP4, 3GPP) e áudio (AAC, M4A, MP3, AMR, OGG) até 16 MB. Use a `url` devolvida na primeira
         posição de `templateVariables` de um template com mídia no cabeçalho.
         Permissão: `MESSAGES_SEND`.
       requestBody:
@@ -524,7 +543,7 @@ paths:
       tags: [Mensagens]
       operationId: getDashboardMetrics
       summary: Consultar métricas de envio
-      description: 'Totais de envio da organização por janela de tempo. Permissão: `ADMIN`.'
+      description: 'Totais de envio da organização por janela de tempo. Permissão: `READ`.'
       responses:
         '200':
           description: Métricas
@@ -544,7 +563,7 @@ paths:
       summary: Listar conversas
       description: |
         Exige plano com caixa de entrada e número dedicado. Envelope
-        `{ content, page, size, totalElements, totalPages }`. Permissão: `ADMIN`.
+        `{ content, page, size, totalElements, totalPages }`. Permissão: `READ`.
       parameters:
         - in: query
           name: status
@@ -572,7 +591,32 @@ paths:
         - in: query
           name: size
           required: false
-          schema: { type: integer, minimum: 1, default: 20 }
+          schema: { type: integer, minimum: 1, maximum: 2000, default: 20 }
+        - in: query
+          name: q
+          required: false
+          schema: { type: string }
+          description: Busca textual.
+        - in: query
+          name: numberId
+          required: false
+          schema: { type: string, format: uuid }
+          description: Só conversas desse número.
+        - in: query
+          name: attention
+          required: false
+          schema: { type: string, enum: [NO_HUMAN] }
+          description: Só conversas ainda sem resposta de uma pessoa.
+        - in: query
+          name: assignee
+          required: false
+          schema: { type: string }
+          description: '`me`, `UNASSIGNED` ou o UUID do atendente.'
+        - in: query
+          name: queue
+          required: false
+          schema: { type: string }
+          description: '`NONE` ou o UUID da fila.'
         - $ref: '#/components/parameters/WabaIdHeader'
       responses:
         '200':
@@ -592,7 +636,7 @@ paths:
       summary: Listar mensagens da conversa
       description: |
         `page=0` traz as mais recentes; dentro da página a ordem é cronológica.
-        Permissão: `ADMIN`.
+        Permissão: `READ`.
       parameters:
         - in: path
           name: conversationId
@@ -626,7 +670,7 @@ paths:
       operationId: replyToConversation
       summary: Responder conversa
       description: |
-        Envia texto dentro da janela de 24h de uma conversa. Com a janela expirada,
+        Envia texto ou mídia (informe `body`, `mediaUrl` ou os dois) dentro da janela de 24h de uma conversa. Com a janela expirada,
         responde `400` com `{ "error": "..." }`: envie um template para reabrir.
         Falha no envio aparece em `status: FAILED` e `reason`. Permissão: `ADMIN`.
       requestBody:
@@ -887,6 +931,11 @@ paths:
           required: false
           schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
           description: Itens por página. Máximo `200`.
+        - in: query
+          name: numberId
+          required: false
+          schema: { type: string, format: uuid }
+          description: Avalia `availableForSending` para esse número.
         - $ref: '#/components/parameters/WabaIdHeader'
       responses:
         '200':
@@ -1099,10 +1148,10 @@ paths:
         segundo plano. Contatos bloqueados no envio (opt-out, número inválido,
         limite de frequência) são estornados um a um.
 
-        - `Idempotency-Key` é **obrigatório**. Repetir a chave devolve a campanha já
-          criada, sem cobrar de novo. A unicidade da chave é global na Arara, não
-          por organização: derive do identificador da campanha no seu sistema, com
-          um prefixo só seu (ex. `acme-campanha-8842`).
+        - `Idempotency-Key` é **obrigatório** (sem ele, `400 MISSING_PARAMETER`).
+          Repetir a chave na mesma organização devolve a campanha já criada, sem
+          cobrar de novo; o corpo não é comparado. Derive a chave do identificador
+          da campanha no seu sistema (ex. `acme-campanha-8842`).
         - `scheduledAt` agenda o envio, entre 5 minutos e 30 dias à frente. A
           campanha nasce `SCHEDULED`, já cobrada. Fora da janela:
           `400 CAMPAIGN_SCHEDULE_TOO_SOON` ou `400 CAMPAIGN_SCHEDULE_TOO_FAR`.
@@ -1117,7 +1166,7 @@ paths:
           name: Idempotency-Key
           required: true
           schema: { type: string, maxLength: 255 }
-          description: Identificador único da campanha. Derive do identificador da campanha no seu sistema (ex. `acme-campanha-8842`) e reuse a mesma chave nas retentativas. A unicidade é global na Arara.
+          description: Identificador único da campanha. Derive do identificador da campanha no seu sistema (ex. `acme-campanha-8842`) e reuse a mesma chave nas retentativas. A unicidade é por organização.
       requestBody:
         required: true
         content:
@@ -1150,7 +1199,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CampaignResponse'
         '400':
-          description: '`VALIDATION_ERROR` (`name`, `templateName` ou `contacts` ausente ou vazio), `CAMPAIGN_SCHEDULE_TOO_SOON` ou `CAMPAIGN_SCHEDULE_TOO_FAR` (`scheduledAt` fora da janela de 5 minutos a 30 dias). `INVALID_AB_TEST`: o pedido trouxe `abTest`, e o teste A/B não existe mais.'
+          description: '`MISSING_PARAMETER` (falta `Idempotency-Key`, com `details.param`), `VALIDATION_ERROR` (`name`, `templateName` ou `contacts` ausente ou vazio), `CAMPAIGN_SCHEDULE_TOO_SOON` ou `CAMPAIGN_SCHEDULE_TOO_FAR` (`scheduledAt` fora da janela de 5 minutos a 30 dias). `INVALID_AB_TEST`: o pedido trouxe `abTest`, e o teste A/B não existe mais.'
           content:
             application/json:
               schema:
@@ -1175,12 +1224,6 @@ paths:
                   message: Template não encontrado.
                   details: {}
         '429': {$ref: '#/components/responses/TooManyRequests'}
-        '500':
-          description: 'Requisição sem `Idempotency-Key` responde hoje `500 INTERNAL_SERVER_ERROR`, e não `400`.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
     get:
       tags: [Campanhas]
       operationId: listCampaigns
@@ -1205,6 +1248,11 @@ paths:
           schema:
             $ref: '#/components/schemas/CampaignStatus'
           description: Filtra por status da campanha.
+        - in: query
+          name: numberId
+          required: false
+          schema: { type: string, format: uuid }
+          description: Só campanhas desse número.
         - $ref: '#/components/parameters/WabaIdHeader'
       responses:
         '200':
@@ -1237,6 +1285,11 @@ paths:
           required: true
           schema: { type: integer, minimum: 1, maximum: 1000000 }
           description: Quantidade de destinatários, de 1 a 1.000.000.
+        - in: query
+          name: sender
+          required: false
+          schema: { type: string }
+          description: Número que vai enviar.
       responses:
         '200':
           description: Estimativa
@@ -1333,7 +1386,7 @@ paths:
         Contatos da organização, no envelope
         `{ contacts, total, page, size, totalPages }` (não segue o padrão
         `{ data, pagination }`). Exige plano com contatos (`403 PLAN_FEATURE_LOCKED`).
-        Permissão: `ADMIN`.
+        Permissão: `READ`.
       parameters:
         - in: query
           name: q
@@ -1442,7 +1495,7 @@ paths:
       tags: [Contatos]
       operationId: getContactsStats
       summary: Consultar estatísticas de contatos
-      description: 'Total de contatos e a contagem por estágio (`NEW`, `ENGAGED`, `SILENT`, `DORMANT`, `OPTED_OUT`). Permissão: `ADMIN`.'
+      description: 'Total de contatos e a contagem por estágio (`NEW`, `ENGAGED`, `SILENT`, `DORMANT`, `OPTED_OUT`). Permissão: `READ`.'
       responses:
         '200':
           description: Contagens
@@ -1461,7 +1514,7 @@ paths:
       summary: Consultar contato
       description: |
         Telefone E.164 com `+`. Contato inexistente responde hoje `422`
-        `UNPROCESSABLE_ENTITY`, não `404`. Permissão: `ADMIN`.
+        `UNPROCESSABLE_ENTITY`, não `404`. Permissão: `READ`.
       parameters:
         - $ref: '#/components/parameters/PhonePath'
       responses:
@@ -1521,7 +1574,7 @@ paths:
       tags: [Contatos]
       operationId: getContactMessages
       summary: Listar mensagens do contato
-      description: 'Últimas mensagens trocadas com o telefone, da mais recente para a mais antiga. Permissão: `ADMIN`.'
+      description: 'Últimas mensagens trocadas com o telefone, da mais recente para a mais antiga. Permissão: `READ`.'
       parameters:
         - $ref: '#/components/parameters/PhonePath'
         - in: query
@@ -1620,10 +1673,9 @@ paths:
         Registra que o telefone não quer mais receber mensagens da organização.
         Registrar o mesmo telefone de novo devolve o registro existente.
 
-        Atenção: o envio hoje só é bloqueado por opt-out feito por palavra-chave
-        recebida no WhatsApp (ex. "SAIR", "PARAR", "STOP"). O opt-out registrado por
-        esta rota ou pela remoção LGPD ainda **não** é consultado no envio de
-        mensagens e campanhas. Filtre a lista do seu lado antes de enviar.
+        O envio de WhatsApp para um telefone em opt-out é recusado com
+        `422 RECIPIENT_OPTED_OUT`; em campanha, o contato é bloqueado e estornado.
+        O registro desta rota vale para o canal WhatsApp.
 
         Permissão: `ADMIN`.
       requestBody:
@@ -1900,6 +1952,9 @@ paths:
                   sentTo:
                     type: string
                     description: Número que recebeu o teste, com DDI.
+                  messageId:
+                    type: string
+                    nullable: true
               example:
                 sentTo: '5511999999999'
         '401': {$ref: '#/components/responses/Unauthorized'}
@@ -1976,6 +2031,11 @@ paths:
       description: |
         Todas as automações da organização, sem paginação. Depende do plano.
         Permissão: `READ`.
+      parameters:
+        - in: query
+          name: numberId
+          required: false
+          schema: { type: string, format: uuid }
       responses:
         '200':
           description: Automações
@@ -2431,7 +2491,16 @@ paths:
       tags: [Números]
       operationId: getBusinessProfile
       summary: Consultar perfil comercial
-      description: 'Perfil comercial salvo na Arara e o estado da publicação no WhatsApp. Permissão: `ADMIN`.'
+      description: 'Perfil comercial salvo na Arara e o estado da publicação no WhatsApp. Sem `numberId` nem `phone`, vale o número padrão. Permissão: `ADMIN`.'
+      parameters:
+        - in: query
+          name: numberId
+          required: false
+          schema: { type: string, format: uuid }
+        - in: query
+          name: phone
+          required: false
+          schema: { type: string }
       responses:
         '200':
           description: Perfil
@@ -2491,6 +2560,12 @@ paths:
         '404':
           description: Perfil ainda não criado (sem corpo).
 
+        '409':
+          description: O provedor recusou a publicação. O corpo é o próprio perfil, com `metaSyncStatus` `FAILED` e `metaSyncError`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessProfileResponse'
         '429': {$ref: '#/components/responses/RateLimited'}
 
   # ---------------------- CARTEIRA ----------------------
@@ -2499,7 +2574,12 @@ paths:
       tags: [Carteira]
       operationId: getWalletBalance
       summary: Consultar saldo
-      description: 'Saldo da carteira da organização, em reais (decimal). Permissão: `ADMIN`.'
+      description: 'Saldo da carteira da organização, em reais (decimal). Permissão: `READ`.'
+      parameters:
+        - in: query
+          name: mode
+          required: false
+          schema: { type: string, enum: [LIVE, TEST], default: LIVE }
       responses:
         '200':
           description: Saldo
@@ -2516,7 +2596,7 @@ paths:
       tags: [Carteira]
       operationId: listWalletTransactions
       summary: Listar extrato
-      description: 'Mais recentes primeiro. Permissão: `ADMIN`.'
+      description: 'Mais recentes primeiro. Permissão: `READ`.'
       parameters:
         - in: query
           name: page
@@ -2525,7 +2605,16 @@ paths:
         - in: query
           name: size
           required: false
-          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 20 }
+        - in: query
+          name: from
+          required: false
+          schema: { type: string, format: date }
+          description: Data inicial (`AAAA-MM-DD`). Período inválido responde `400 INVALID_PERIOD`.
+        - in: query
+          name: to
+          required: false
+          schema: { type: string, format: date }
       responses:
         '200':
           description: Página do extrato
@@ -2562,7 +2651,8 @@ paths:
       description: |
         Ativar exige cartão cadastrado (`409 CONFLICT` sem ele). Se o saldo já
         estiver no limite ao ativar, a cobrança acontece na hora.
-        Permissão: `ADMIN`.
+        Só uma pessoa logada faz isto (painel). Chave de API, inclusive
+        `ADMIN`, recebe `403` (`error.code = DASHBOARD_ONLY`).
       requestBody:
         required: true
         content:
@@ -2595,6 +2685,10 @@ paths:
           name: amountCents
           required: true
           schema: { type: integer }
+        - in: query
+          name: method
+          required: false
+          schema: { type: string, enum: [PIX, CARD] }
       responses:
         '200':
           description: Simulação
@@ -2876,8 +2970,8 @@ components:
     Unauthorized:
       description: |
         Chave inexistente, revogada, expirada, com prefixo errado (`ara_` sem
-        `ara_live_`) ou vinda de IP fora da allowlist. O corpo é o JSON padrão do
-        Spring, sem `error.code`.
+        `ara_live_`) ou vinda de IP fora da allowlist. O corpo é `timestamp`,
+        `status`, `error` e `path`, sem `error.code`.
       content:
         application/json:
           schema:
@@ -2905,8 +2999,9 @@ components:
         Dois casos, com corpos diferentes:
 
         - Autenticação: header `Authorization` ausente, Bearer que não começa com
-          `ara_`, chave sem a permissão da rota ou rota que não aceita chave de
-          API. Corpo no formato padrão do Spring, sem `error.code`.
+          `ara_`, chave sem a permissão da rota, rota que não aceita chave de
+          API ou rota inexistente. Corpo `timestamp`, `status`, `error` e `path`,
+          sem `error.code`.
         - Regra de negócio, no formato `{ "error": { ... } }`:
           `PLAN_FEATURE_LOCKED`, `PLAN_LIMIT_REACHED`, `ACCOUNT_NOT_ACTIVATED`,
           `NO_DEDICATED_NUMBER`, `ORGANIZATION_SUSPENDED`, `NUMBER_BLOCKED`,
@@ -2946,7 +3041,7 @@ components:
               details: {}
 
     Conflict:
-      description: '`CONFLICT`, `PROVIDER_NOT_RESOLVED` ou `CONCURRENT_MODIFICATION`.'
+      description: '`CONFLICT`.'
       content:
         application/json:
           schema:
@@ -2962,7 +3057,7 @@ components:
         A requisição é válida, mas uma regra de negócio impede: `RECIPIENT_OPTED_OUT`,
         `INVALID_RECIPIENT`, `TEMPLATE_PAUSED`, `TEMPLATE_NOT_SENDABLE`,
         `TEMPLATE_VARIABLES_MISMATCH`, `CONVERSATION_WINDOW_CLOSED`,
-        `SENDER_NOT_ALLOWED`, `UNPROCESSABLE_ENTITY` ou um código de diagnóstico
+        `UNPROCESSABLE_ENTITY` ou um código de diagnóstico
         `ararahq-*` com `details.diagnostic`.
       content:
         application/json:
@@ -3028,8 +3123,8 @@ components:
 
         - `SEND_TEMPORARILY_UNAVAILABLE`: o envio não pôde ser aceito agora
           (formato `{ "error": { ... } }`).
-        - Autenticação indisponível: a chave não pôde ser conferida. Corpo no
-          formato padrão do Spring, com `Retry-After: 5`.
+        - `SERVICE_UNAVAILABLE`: a chave não pôde ser conferida agora (mesmo
+          formato), com `Retry-After: 5`.
       headers:
         Retry-After:
           schema: { type: integer }
@@ -3037,9 +3132,7 @@ components:
       content:
         application/json:
           schema:
-            anyOf:
-              - $ref: '#/components/schemas/Error'
-              - $ref: '#/components/schemas/SpringError'
+            $ref: '#/components/schemas/Error'
           example:
             error:
               code: SEND_TEMPORARILY_UNAVAILABLE
@@ -3120,7 +3213,7 @@ components:
 
     SpringError:
       type: object
-      description: Corpo padrão do Spring nas falhas de autenticação (`401`, `403` e `503` do filtro de chave). Não tem `error.code`.
+      description: Corpo das falhas de autenticação (`401` e `403`). Não tem `error.code`.
       properties:
         timestamp: { type: string, format: date-time }
         status:
@@ -3210,7 +3303,7 @@ components:
     SendMessageRequest:
       type: object
       required: [receiver]
-      description: Envie exatamente um entre `templateName`, `body`, `interactive`, `location` e `reaction`.
+      description: Envie exatamente um entre `templateName`, `body` (ou `html`), `interactive`, `location` e `reaction`.
       properties:
         receiver:
           type: string
@@ -3220,6 +3313,24 @@ components:
             `whatsapp:+5511999999999`. A Arara fica só com os dígitos e exige de 7
             a 15; fora disso, `422 INVALID_RECIPIENT`.
           example: '+5511999999999'
+        channel:
+          type: string
+          nullable: true
+          enum: [whatsapp, sms, email]
+          default: whatsapp
+          description: Canal do envio, sem diferenciar maiúsculas. Em `email`, `receiver` é o endereço de e-mail.
+        subject:
+          type: string
+          nullable: true
+          description: Só em `channel=email`.
+        html:
+          type: string
+          nullable: true
+          description: Só em `channel=email`. Conta como `body`.
+        replyToEmail:
+          type: string
+          nullable: true
+          description: Só em `channel=email`.
         templateName:
           type: string
           nullable: true
@@ -3261,7 +3372,7 @@ components:
         sender:
           type: string
           nullable: true
-          description: Número da organização que envia. Omitido, usa o número padrão. Número que não é seu responde `422 SENDER_NOT_ALLOWED`.
+          description: Número da organização que envia. Omitido, usa o número padrão. Número que não é seu responde `403 FORBIDDEN`.
         replyTo:
           type: string
           nullable: true
@@ -3310,7 +3421,7 @@ components:
           example: ara_msg_k9Bf2Xq
         status:
           type: string
-          enum: [PENDING, SCHEDULED, PROCESSING, SENT, DELIVERED, READ, FAILED, CANCELED]
+          enum: [PENDING, SCHEDULED, PROCESSING, SENT, DELIVERED, READ, FAILED, CANCELED, WAITING_BALANCE, WAITING_LIMIT]
           description: |
             Estado atual, sempre em maiúsculas:
 
@@ -3322,6 +3433,8 @@ components:
             - `READ`: lida.
             - `FAILED`: falhou. Veja `reason`.
             - `CANCELED`: cancelada antes do envio.
+            - `WAITING_BALANCE`, `WAITING_LIMIT`: retida até haver saldo ou teto
+              do plano. Só em contas com preço fixo por chave.
 
             O webhook `message.status_updated` usa os mesmos estados em
             minúsculas, com `PENDING` virando `queued`.
@@ -3329,6 +3442,9 @@ components:
           type: string
           enum: [LIVE]
           description: Todo envio por chave de API é `LIVE`.
+        channel:
+          type: string
+          enum: [WHATSAPP, SMS, EMAIL]
         sender:
           type: string
           description: Número que enviou.
@@ -3347,12 +3463,17 @@ components:
           type: string
           nullable: true
           description: Motivo da falha quando `status` é `FAILED`.
+        providerErrorCode:
+          type: string
+          nullable: true
+          description: Código do provedor quando houve falha. No WhatsApp, o código da Meta.
         times:
           $ref: '#/components/schemas/MessageTimes'
       example:
         id: ara_msg_k9Bf2Xq
         status: PENDING
         mode: LIVE
+        channel: WHATSAPP
         sender: whatsapp:+5511888888888
         receiver: whatsapp:+5511999999999
         body: Oi João, seu pedido 12345 foi confirmado!
@@ -3739,6 +3860,11 @@ components:
           type: string
           nullable: true
           description: Rodapé.
+        numberId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Número em cuja conta WhatsApp Business o template é criado.
         buttons:
           type: array
           nullable: true
@@ -3863,6 +3989,15 @@ components:
         unavailableReason:
           type: string
           nullable: true
+        wabaId:
+          type: string
+          format: uuid
+          nullable: true
+        numbers:
+          type: array
+          description: Números que podem enviar este template.
+          items:
+            $ref: '#/components/schemas/TemplateNumber'
         bodyPreview:
           type: string
           nullable: true
@@ -3909,6 +4044,14 @@ components:
           '3': 147,90
         createdAt: '2026-09-15T14:30:00Z'
         updatedAt: null
+
+    TemplateNumber:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        phoneNumber: { type: string }
+        label: { type: string }
+        isDefault: { type: boolean }
 
     TemplatePage:
       type: object
@@ -4255,6 +4398,11 @@ components:
         totalCost:
           type: number
           description: Total a debitar, em reais.
+        messagingLimit:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Limite diário do número que vai enviar, quando se aplica.
         markets:
           type: array
           description: Quebra por mercado. Vazio no `GET`.
@@ -4481,6 +4629,10 @@ components:
               body:
                 type: string
                 nullable: true
+              contacts:
+                type: array
+                nullable: true
+                items: { type: object, additionalProperties: true }
               createdAt: { type: string }
               times:
                 $ref: '#/components/schemas/MessageTimes'
@@ -4558,6 +4710,9 @@ components:
         customerName:
           type: string
           nullable: true
+        businessNumber:
+          type: string
+          nullable: true
         status: { type: string }
         lastInteractionAt:
           type: string
@@ -4594,6 +4749,16 @@ components:
         lastMessageDirection:
           type: string
           nullable: true
+        humanRepliedAt: { type: string, format: date-time, nullable: true }
+        assignedUserId: { type: string, format: uuid, nullable: true }
+        assignedAt: { type: string, format: date-time, nullable: true }
+        queueId: { type: string, format: uuid, nullable: true }
+        queuedAt: { type: string, format: date-time, nullable: true }
+        assignedUserName: { type: string, nullable: true }
+        pendingHandoff: { type: boolean }
+        protocol: { type: string, nullable: true }
+        ticketOpenedAt: { type: string, format: date-time, nullable: true }
+        ticketClosedAt: { type: string, format: date-time, nullable: true }
 
     ConversationListResponse:
       type: object
@@ -4624,6 +4789,9 @@ components:
         reason:
           type: string
           nullable: true
+        providerErrorCode:
+          type: string
+          nullable: true
         sender: { type: string }
         receiver: { type: string }
         messageType:
@@ -4642,6 +4810,10 @@ components:
         mediaSummary:
           type: string
           nullable: true
+        contacts:
+          type: array
+          nullable: true
+          items: { type: object, additionalProperties: true }
 
     ConversationMessagesResponse:
       type: object
@@ -4651,6 +4823,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ConversationMessage'
+        businessNumber:
+          type: string
+          nullable: true
         page: { type: integer }
         size: { type: integer }
         totalElements: { type: integer, format: int64 }
@@ -4658,10 +4833,11 @@ components:
 
     ConversationReplyRequest:
       type: object
-      required: [conversationId, body]
+      required: [conversationId]
       properties:
         conversationId: { type: string, format: uuid }
-        body: { type: string }
+        body: { type: string, description: 'Obrigatório quando não há `mediaUrl`.' }
+        mediaUrl: { type: string, nullable: true }
 
     ConversationReplyResponse:
       type: object
@@ -4672,6 +4848,9 @@ components:
           nullable: true
         status: { type: string }
         reason:
+          type: string
+          nullable: true
+        providerErrorCode:
           type: string
           nullable: true
         message: { type: string }
@@ -4825,6 +5004,11 @@ components:
         wabaId:
           type: string
           nullable: true
+        paidThroughAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Fim do ciclo pago por PIX; `null` sem ciclo.
         isCoexistence:
           type: boolean
           nullable: true
@@ -4843,6 +5027,7 @@ components:
           properties:
             used: { type: integer }
             max: { type: integer }
+            included: { type: integer }
             planLabel: { type: string }
             atCap: { type: boolean }
             noEntitlement: { type: boolean }
@@ -4939,6 +5124,8 @@ components:
         mode:
           type: string
           example: LIVE
+        fxRate:
+          type: number
 
     WalletTransaction:
       type: object
@@ -4965,6 +5152,10 @@ components:
           format: date-time
           nullable: true
         hasReceipt: { type: boolean }
+        fxRate: { type: number, nullable: true }
+        fxQuoteRate: { type: number, nullable: true }
+        fxQuotedAt: { type: string, format: date-time, nullable: true }
+        fxIofRate: { type: number, nullable: true }
 
     WalletTransactionPage:
       type: object
@@ -5099,6 +5290,9 @@ components:
           type: string
           format: date-time
           nullable: true
+        cardPaymentOverdue: { type: boolean }
+        cancelAtPeriodEnd: { type: boolean }
+        selfCancelSupported: { type: boolean }
 
     # ---------- Phone lookup ----------
     LookupResult:
@@ -5133,7 +5327,7 @@ components:
         id: { type: string }
         status:
           type: string
-          enum: [PENDING, SCHEDULED, PROCESSING, SENT_TO_PROVIDER, SENT, DELIVERED, READ, FAILED, CANCELED]
+          enum: [PENDING, SCHEDULED, PROCESSING, SENT_TO_PROVIDER, SENT, DELIVERED, READ, FAILED, CANCELED, WAITING_BALANCE, WAITING_LIMIT]
         mode: { type: string }
         sender: { type: string }
         receiver: { type: string }
@@ -5143,6 +5337,7 @@ components:
         templateLanguage: { type: string }
         providerSid: { type: string }
         errorDetails: { type: string }
+        providerErrorCode: { type: string, nullable: true }
         scheduledAt: { type: string }
         externalReference: { type: string }
         deliveredAt: { type: string }
@@ -5260,6 +5455,11 @@ components:
           maxLength: 30
           default: Enviar
           description: Texto do botão de envio.
+        numberId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Número em que o formulário é criado.
         fields:
           type: array
           minItems: 1
@@ -5350,6 +5550,13 @@ components:
           type: integer
           format: int64
           description: Total de respostas recebidas.
+        wabaId:
+          type: string
+          nullable: true
+        numbers:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemplateNumber'
         publishError:
           type: string
           nullable: true
@@ -5490,17 +5697,22 @@ components:
           description: Nome interno da automação.
         trigger:
           type: string
-          enum: [webhook, cart.abandoned, payment.failed, tag.applied, conversation.started, button.replied, charge.paid, charge.expired]
+          enum: [webhook, cart.abandoned, payment.failed, purchase.canceled, tag.applied, conversation.started, button.replied, charge.paid, charge.expired]
           description: |
             Gatilho que coloca um contato na automação. `webhook`,
-            `cart.abandoned` e `payment.failed` ainda podem aparecer em
-            automações antigas, mas não disparam mais. Os demais são eventos
+            `cart.abandoned`, `payment.failed` e `purchase.canceled` ainda podem
+            aparecer em automações antigas, mas não disparam mais. Os demais são eventos
             internos da Arara.
         triggerConfig:
           type: object
           nullable: true
           additionalProperties: true
           description: 'Só `button.replied` exige: `{ "replyId": "...", "templateName"?: "..." }`. Os demais gatilhos ignoram o campo.'
+        numberId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Número da automação.
         steps:
           type: array
           default: []
@@ -5529,6 +5741,12 @@ components:
         costPerRunBrl:
           type: number
           description: Custo estimado, em reais, de cada pessoa que entrar na automação.
+        numberId:
+          type: string
+          format: uuid
+          nullable: true
+        numberScope:
+          type: string
         stats:
           type: object
           nullable: true
@@ -5601,7 +5819,7 @@ components:
         phoneNumber: { type: string }
         status:
           type: string
-          enum: [RUNNING, WAITING_REPLY, COMPLETED, STOPPED, FAILED]
+          enum: [RUNNING, WAITING_REPLY, WAITING_PAYMENT, COMPLETED, STOPPED, FAILED]
         currentStepId:
           type: string
           format: uuid

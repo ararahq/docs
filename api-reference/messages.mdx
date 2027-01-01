@@ -5,14 +5,16 @@ description: 'Visão geral do recurso de mensagens: o objeto, o envio, as regras
 keywords: ['mensagens', 'send message', 'whatsapp', 'template', 'batch', 'conversas', 'janela 24h']
 ---
 
-Uma mensagem é um envio de WhatsApp para um telefone. Você envia um template aprovado a qualquer hora, ou outro conteúdo (texto, botões, lista, formulário, localização, reação) dentro da [janela de 24h](/concepts/24h-window). O envio é assíncrono: a API aceita a mensagem e o status final chega pelo webhook.
+Uma mensagem é um envio de WhatsApp para um telefone (a mesma rota também envia [SMS e e-mail](#sms-e-e-mail)). Você envia um template aprovado a qualquer hora, ou outro conteúdo (texto, botões, lista, formulário, localização, reação) dentro da [janela de 24h](/concepts/24h-window). O envio é assíncrono: a API aceita a mensagem e o status final chega pelo webhook.
 
 ## O objeto mensagem
 
 | Campo | Descrição |
 |---|---|
 | `id` | ID público (`ara_msg_...`). Use para consultar e para casar com o webhook. |
-| `status` | `PENDING`, `SCHEDULED`, `PROCESSING`, `SENT`, `DELIVERED`, `READ`, `FAILED` ou `CANCELED`. |
+| `status` | `PENDING`, `SCHEDULED`, `PROCESSING`, `SENT`, `DELIVERED`, `READ`, `FAILED`, `CANCELED`, `WAITING_BALANCE` ou `WAITING_LIMIT`. |
+| `channel` | `WHATSAPP`, `SMS` ou `EMAIL`. |
+| `providerErrorCode` | Código do provedor quando há falha. Pode vir `null`. |
 | `sender`, `receiver` | Número que enviou e número do destinatário. |
 | `body` | Conteúdo final, com as variáveis aplicadas. Pode vir `null`. |
 | `cost` | Custo em reais. Pode vir `null`. |
@@ -57,11 +59,15 @@ Depois disso, acompanhe pelo webhook [`message.status_updated`](/webhooks/events
 - **Um conteúdo por mensagem.** Mande exatamente um entre `templateName`, `body`, `interactive`, `location` e `reaction`. Zero ou mais de um responde `400 VALIDATION_ERROR`.
 - **Janela de 24h.** Só `templateName` passa a qualquer hora. Os outros conteúdos exigem a janela aberta; fora dela a resposta é `422 CONVERSATION_WINDOW_CLOSED`. Para checar antes, use `POST /v1/conversations/window-status`.
 - **Telefone.** Use E.164 com `+` (`+5511999999999`). Também passam `5511999999999` e `whatsapp:+5511999999999`. Inválido: `422 INVALID_RECIPIENT`.
-- **Mídia no cabeçalho.** A URL da imagem ou do PDF vai na **primeira posição** de `templateVariables`. Se o arquivo não está hospedado, suba em `POST /v1/media/upload` (imagem até 5 MB, PDF até 100 MB).
+- **Mídia no cabeçalho.** A URL da imagem ou do PDF vai na **primeira posição** de `templateVariables`. Se o arquivo não está hospedado, suba em `POST /v1/media/upload` (imagem até 5 MB; documentos até 100 MB; vídeo e áudio até 16 MB).
 - **Idempotência.** Com `Idempotency-Key`, a mesma chave devolve a mensagem já criada, sem reenviar nem cobrar. O corpo não é comparado: derive a chave de um evento do seu sistema (id do pedido, id da tentativa) e use uma chave por intenção de envio.
 - **Status em maiúsculas.** A API responde `PENDING`, `SENT`, `DELIVERED`. O webhook usa os mesmos estados em minúsculas, com `PENDING` virando `queued`.
-- **Consulta por dono.** `GET /v1/messages/{id}` só devolve mensagens do mesmo usuário dono da chave. Mensagem de outro membro responde `403` sem corpo, e ID inexistente responde `404` sem corpo.
+- **Consulta por dono.** `GET /v1/messages/{id}` só devolve mensagens do mesmo usuário dono da chave. Mensagem de outro membro responde `403` sem corpo, e ID inexistente responde `404 MESSAGE_NOT_FOUND`.
 - **Lote é tudo ou nada.** Em `POST /v1/messages/batch` (até 1.000 destinatários, mesmo template), um telefone inválido ou saldo insuficiente recusa o lote inteiro com `422`. Acima de 1.000, use [Campanhas](/api-reference/campaigns).
+
+### SMS e e-mail
+
+`channel` escolhe o canal: `whatsapp` (padrão), `sms` ou `email`. SMS aceita só `body`. E-mail aceita `body`, `html`, `subject` e `replyToEmail`, e `receiver` é o endereço de e-mail. Campo de WhatsApp (`templateName`, `interactive`, `media_url`, `scheduled_at` etc.) nesses canais responde `422`.
 
 ### Agendar
 
@@ -96,7 +102,7 @@ curl -X POST https://api.ararahq.com/v1/messages \
 | `GET` | `/dashboard/messages/{id}` | Consultar mensagem do histórico |
 | `GET` | `/dashboard/metrics` | Consultar métricas de envio |
 
-Conversas agrupam as mensagens trocadas com um telefone e controlam a janela de 24h. Exigem plano com caixa de entrada, número dedicado e chave `ADMIN`.
+Conversas agrupam as mensagens trocadas com um telefone e controlam a janela de 24h. Exigem plano com caixa de entrada e número dedicado. Leitura pede `READ`; responder, mudar status e consultar janela pedem `ADMIN`.
 
 | Método | Caminho | O que faz |
 |---|---|---|

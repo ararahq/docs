@@ -13,24 +13,27 @@ Para um passo a passo de ponta a ponta em Node, com TypeScript, veja o tutorial 
 
 | Linguagem | Pacote | Instalar | Versão e registro |
 |---|---|---|---|
-| [Node.js / TypeScript](/sdks/node) | `@ararahq/sdk` | `npm install @ararahq/sdk` | 2.0.0, npm |
-| [Python](/sdks/python) | `ararahq-sdk` (import `arara_api_sdk`) | `pip install ararahq-sdk` | 2.0.0, PyPI |
-| [PHP / Laravel](/sdks/php) | `ararahq/sdk` | `composer require ararahq/sdk` | 2.0.0, Packagist |
-| [Java / Kotlin](/sdks/java) | `com.ararahq:arara-java-sdk` | `implementation("com.ararahq:arara-java-sdk:2.0.0")` | 2.0.0, GitHub Packages (não está no Maven Central; exige usuário e token do GitHub) |
-| [Go](/sdks/go) | `github.com/ararahq/arara-go-sdk` | `go get github.com/ararahq/arara-go-sdk@latest` | v1.0.0, tag no GitHub |
-| [Ruby](/sdks/ruby) | `ararahq` | `gem "ararahq"` | 1.0.0, RubyGems |
+| [Node.js / TypeScript](/sdks/node) | `@ararahq/sdk` | `npm install @ararahq/sdk` | 3.0.0, npm |
+| [Python](/sdks/python) | `ararahq-sdk` (import `arara_api_sdk`) | `pip install ararahq-sdk` | 2.1.0, PyPI |
+| [PHP / Laravel](/sdks/php) | `ararahq/sdk` | `composer require ararahq/sdk` | 2.1.0, Packagist |
+| [Java / Kotlin](/sdks/java) | `com.ararahq:arara-java-sdk` | `implementation("com.ararahq:arara-java-sdk:2.1.0")` | 2.1.0, Maven Central |
+| [Go](/sdks/go) | `github.com/ararahq/arara-go-sdk` | `go get github.com/ararahq/arara-go-sdk@latest` | v1.1.0, tag no GitHub |
+| [Ruby](/sdks/ruby) | `ararahq` | `gem "ararahq"` | 1.1.0, RubyGems |
 
 Cada página de linguagem traz instalação, o primeiro envio, tratamento de erros, retentativas, webhooks e limitações.
 
 ## Recursos por SDK
 
-Recursos expostos pela versão publicada de cada SDK. Contatos, conversas, carteira, opt-outs e `auth.me` exigem chave de API com permissão ADMIN.
+Recursos expostos pela versão publicada de cada SDK. Leituras de contatos, conversas e extrato aceitam chave `READ`; opt-outs, smart links, recarga automática, respostas de conversa e `auth.me` exigem `ADMIN`. Alterar a recarga automática e o plano é só para pessoa logada: a API recusa a chaves (`403 DASHBOARD_ONLY`), mesmo que o SDK tenha o método.
 
 | Recurso | Node | Python | PHP | Java | Go | Ruby |
 |---|---|---|---|---|---|---|
 | Enviar mensagem | Sim | Sim | Sim | Sim | Sim | Sim |
 | Consultar mensagem por id | Sim | Sim | Sim | Sim | Sim | Sim |
 | Envio em lote | Sim | Sim | Sim | Sim | Sim | Sim |
+| SMS e e-mail no envio | Sim | Sim | Sim | Sim | Sim | Sim |
+| Conferência da assinatura do webhook | Sim | Sim | Sim | Sim | Sim | Sim |
+| Upload de mídia | Sim | Não | Sim | Sim | Não | Não |
 | `Idempotency-Key` no envio | Sim | Sim | Sim | Sim | Sim | Sim |
 | Templates | Sim | Sim | Sim | Sim | Sim | Sim |
 | Campanhas | Sim | Sim | Sim | Sim | Sim | Sim |
@@ -50,7 +53,7 @@ O detalhe de cada limitação está na seção **Limitações conhecidas** da p�
 
 <CardGroup cols={2}>
   <Card title="CLI" icon="terminal" href="/cli">
-    Envio, escuta de webhooks e chamadas à API pelo terminal.
+    Envio, consulta e chamadas à API pelo terminal.
   </Card>
   <Card title="MCP Server" icon="server" href="/mcp-server">
     Conecte agentes de IA (Claude, Cursor, ChatGPT) à mesma conta.

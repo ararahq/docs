@@ -95,7 +95,7 @@ curl https://api.ararahq.com/v1/wallet/auto-recharge \
   -H "Authorization: Bearer $ARARA_API_KEY"
 ```
 
-A mesma configuração é alterada com `PATCH` no endpoint acima ou pelo Dashboard.
+Para alterar a configuração, use o Dashboard: só uma pessoa logada faz isso, e a API recusa a escrita a chaves de API (`403 DASHBOARD_ONLY`).
 
 ## Estimativas via API
 

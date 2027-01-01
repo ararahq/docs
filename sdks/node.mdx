@@ -12,7 +12,7 @@ npm install @ararahq/sdk
 
 [![npm](https://img.shields.io/npm/v/@ararahq/sdk)](https://www.npmjs.com/package/@ararahq/sdk)
 
-Versão publicada: **2.0.0**. Pacote CommonJS (`require`) com build ESM (`import`) e tipos `.d.ts`. Depende de `axios`. O pacote não declara versão mínima de Node; o build de publicação roda em Node 20, então use Node 18 ou superior.
+Versão publicada: **3.0.0**. Pacote CommonJS (`require`) com build ESM (`import`) e tipos `.d.ts`. Depende de `axios`. O pacote não declara versão mínima de Node; o build de publicação roda em Node 20, então use Node 18 ou superior.
 
 ## Configurar
 
@@ -93,6 +93,15 @@ await sdk.messages.send({
 });
 ```
 
+Para SMS ou e-mail, informe `channel`. Os dois aceitam só `body`; e-mail aceita também `subject`, `html` e `replyToEmail`:
+
+```javascript
+await sdk.messages.send({ receiver: '+5511999999999', channel: 'sms', body: 'Seu código é 1234' });
+await sdk.messages.send({ receiver: 'cliente@example.com', channel: 'email', subject: 'Pedido', body: 'Saiu para entrega' });
+```
+
+Para mandar um arquivo dentro da janela de 24h, suba com `sdk.media.upload(bytes, { filename, contentType })` e passe a `url` devolvida em `mediaUrl`, com `body` como legenda.
+
 Para consultar uma mensagem depois do envio, use `sdk.messages.get(response.id)`. O status também chega pelo webhook `message.status_updated`.
 
 Para mandar o mesmo template a até 1000 destinatários, use `sendBatch`:
@@ -137,7 +146,7 @@ console.log(data.map((t) => t.name), pagination.totalPages);
 
 ## Tratar erros
 
-Toda falha lança `AraraError`. Duas subclasses cobrem os casos comuns: `AuthenticationError` (401, ou 403 sem código de erro: chave inválida, expirada, sem permissão ou fora da allowlist de IP) e `PlanFeatureLockedError` (403 `PLAN_FEATURE_LOCKED`, com `feature`, `currentPlan` e `upgradeTo`).
+Toda falha lança `AraraError`. Duas subclasses cobrem os casos comuns: `AuthenticationError` (401, ou 403 de recusa da chave: chave inválida, expirada, sem permissão ou fora da allowlist de IP) e `PlanFeatureLockedError` (403 `PLAN_FEATURE_LOCKED`, com `feature`, `currentPlan` e `upgradeTo`).
 
 ```typescript
 import { AraraError } from '@ararahq/sdk';
@@ -169,7 +178,7 @@ A API responde 401 para chave inválida, revogada ou expirada, e 403 quando a ch
 O SDK retenta, até `maxRetries` vezes:
 
 - falha de rede (sem resposta);
-- 429, respeitando `Retry-After` (até 30s);
+- 429, respeitando `Retry-After`, exceto quando ele passa de 30s ou o código é `MARKETING_FREQUENCY_EXCEEDED`;
 - qualquer 5xx.
 
 O intervalo começa em 500ms e dobra a cada tentativa, até 30s. Outros 4xx não são retentados. Para desligar: `maxRetries: 0`.
@@ -189,66 +198,54 @@ Repetir a mesma chave devolve a mensagem original, sem novo envio. A API não co
 
 ## Webhooks
 
-O SDK exporta guards de tipo para o corpo do webhook:
+Confira a assinatura sobre o corpo cru, antes de interpretar o JSON, com `WebhookUtils.verifySignature`. Depois use os guards de tipo:
 
 ```typescript
 import { WebhookUtils } from '@ararahq/sdk';
 
-function handleWebhook(payload: { event: string }) {
+function handleWebhook(rawBody: Buffer, headers: Record<string, string | undefined>) {
+  const valid = WebhookUtils.verifySignature({
+    payload: rawBody,
+    signature: headers['x-arara-signature'],
+    timestamp: headers['x-arara-timestamp'],
+    secret: process.env.ARARA_WEBHOOK_SECRET!, // whsec_..., do painel
+  });
+  if (!valid) return false; // responda 401
+
+  const payload = JSON.parse(rawBody.toString());
   if (WebhookUtils.isMessageStatusEvent(payload)) {
-    console.log(payload.data.status, payload.data.receiver); // delivered, read, failed...
-    return;
-  }
-  if (WebhookUtils.isInboundMessageEvent(payload)) {
+    console.log(payload.data.id, payload.data.status);
+  } else if (WebhookUtils.isInboundMessageEvent(payload)) {
     console.log(payload.data.from, payload.data.body);
-    return;
   }
+  return true;
 }
 ```
 
-`WebhookUtils.parseEvent(payload)` devolve o evento se for um desses tipos, ou `null`. Os demais eventos (`conversation.needs_human`, `template.updated` etc.) não têm guard; trate pelo campo `event`.
-
-O SDK **não** valida a assinatura. Valide antes de processar, com o corpo cru da requisição:
-
-```typescript
-import { createHmac, timingSafeEqual } from 'node:crypto';
-
-const TOLERANCE_SECONDS = 300;
-
-export function isValidAraraSignature(rawBody: string, timestamp: string, signature: string, secret: string): boolean {
-  const ts = Number(timestamp);
-  if (!Number.isInteger(ts) || Math.abs(Date.now() / 1000 - ts) > TOLERANCE_SECONDS) return false;
-  const expected = 'sha256=' + createHmac('sha256', secret).update(`${timestamp}.${rawBody}`).digest('hex');
-  const a = Buffer.from(expected);
-  const b = Buffer.from(signature);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-// timestamp = header X-Arara-Timestamp, signature = header X-Arara-Signature
-```
-
-Detalhes em [Webhooks](/webhooks).
+A tolerância padrão do timestamp é de 300 segundos (`toleranceSeconds`). `WebhookUtils.parseEvent(payload)` devolve o evento tipado quando o nome é um dos que a API envia, ou `null`. Detalhes em [Webhooks](/webhooks).
 
 ## Recursos disponíveis
 
 | Recurso | Acesso | Métodos |
 |---|---|---|
-| Messages | `sdk.messages` | `send(payload, options?)` |
-| Templates | `sdk.templates` | `list()`, `create(payload)`, `get(id)`, `getStatus(id)`, `delete(id)` |
+| Messages | `sdk.messages` | `send(payload, options?)`, `sendBatch(request, options?)`, `get(id)`, `listByBatch(batchId)` |
+| Media | `sdk.media` | `upload(file, { filename, contentType })` |
+| Templates | `sdk.templates` | `list()`, `create(payload)`, `get(id)`, `getStatus(id)`, `delete(id)`, `analytics(id, { period })`, `analyticsAll({ period })` |
 | Auth | `sdk.auth` | `me()` (chave ADMIN) |
 | Opt-outs | `sdk.optOuts` | `list()`, `get(phone)`, `create(request)`, `delete(phone)` |
 | Contacts | `sdk.contacts` | `list()`, `importBatch()`, `stats()`, `reactivationCandidates()`, `listTags()`, `get(phone)`, `update(phone, patch)`, `messages(phone)` |
 | Conversations | `sdk.conversations` | `list()`, `leadStats()`, `messages(id)`, `reply(request)`, `updateStatus(id, status)`, `windowStatus(phones)` |
-| Campaigns | `sdk.campaigns` | `create(payload, options?)`, `list()`, `estimate(templateName, count)`, `get(id)`, `cancel(id)` |
+| Campaigns | `sdk.campaigns` | `create(payload, options?)`, `list()`, `estimate(templateName, count, sender?)`, `get(id)`, `cancel(id)` |
 | Wallet | `sdk.wallet` | `transactions()`, `getAutoRecharge()`, `updateAutoRecharge(request)` |
 | Numbers | `sdk.numbers` | `list()`, `update(id, request)`, `delete(id)`, `request(request)`, `listRequests()`, `sync(id)`, `warming(id)` |
 | Smart links | `sdk.smartLinks` | `create()`, `update()`, `list()`, `stats(id)` |
 | REST genérico | `sdk.api` | `get`, `post`, `put`, `patch`, `delete` para endpoints sem recurso tipado; herda autenticação, `baseUrl`, timeout e retentativas |
 
-As leituras de contacts, conversations, wallet, smart links, opt-outs e `auth.me()` exigem chave ADMIN. Com chave só `READ`, lançam `AuthenticationError` (403). `optOuts` recusa telefone fora do formato `+5511999999999` com `RangeError`, antes de chamar a API.
+Leituras de contacts, conversations e extrato da wallet aceitam chave `READ`. Smart links, opt-outs, recarga automática, resposta e status de conversa e `auth.me()` exigem `ADMIN`; sem ela, lançam `AuthenticationError` (403). `optOuts` recusa telefone fora do formato `+5511999999999` com `RangeError`, antes de chamar a API. Alterar a recarga automática é só para pessoa logada, no painel: com chave de API a resposta é `403 DASHBOARD_ONLY`.
 
 ### TypeScript
 
-Tipos exportados na 2.0.0 (exemplos; o pacote exporta também os tipos de contatos, campanhas, carteira, números e smart links):
+Tipos exportados na 3.0.0 (exemplos; o pacote exporta também os tipos de contatos, campanhas, carteira, números e smart links):
 
 ```typescript
 import type {
@@ -263,12 +260,14 @@ import type {
   PaginatedResponse,
   AraraWebhookEvent,
   MessageStatusWebhookEvent,
-  RevenueRecoveryWebhookEvent,
-  AbacatePayWebhookEvent,
+  InboundMessageWebhookEvent,
+  WebhookSignatureInput,
 } from '@ararahq/sdk';
 ```
 
-`InboundMessageWebhookEvent` existe no código mas não é exportado pelo pacote.
+<Note>
+  Vindo da 2.x: saem `WebhookUtils.isRevenueRecoveryEvent`, os tipos `RevenueRecoveryData`, `RevenueRecoveryWebhookEvent` e `AbacatePayWebhookEvent` e o `abTest` de `campaigns.create`; `numbers.delete` devolve `void`, `templates.create` devolve o `Template` completo e um `403` com `{ "error": "texto" }` vira `AraraError`, não `AuthenticationError`. Veja o [CHANGELOG](https://github.com/ararahq/arara-node-sdk/blob/main/CHANGELOG.md).
+</Note>
 
 ## Limitações conhecidas
 
@@ -277,7 +276,6 @@ import type {
 | Chaves de API, perfil do usuário e webhook da organização | O SDK não tem métodos para isso, e a API recusa esses endpoints com chave de API. Use o [painel](https://app.ararahq.com/dashboard/webhooks). |
 | `templates.get/getStatus/delete/analytics` | Precisam do id (UUID). Com o nome do template a API responde 400. |
 | `templates.create` | Não manda `Idempotency-Key` e não é retentado. |
-| Validação de assinatura de webhook | O SDK não valida. Use a função da seção Webhooks. |
 
 ## Próximos passos
 
