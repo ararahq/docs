@@ -118,7 +118,7 @@ app.post('/arara/webhook', express.text({ type: 'application/json' }), (req, res
 
 ### Localização, reação e botões
 
-A API aceita esses tipos em `POST /v1/messages`, dentro da janela de 24h. O SDK Node 2.0.0 aceita `interactive`, `location` e `reaction` em `sdk.messages.send`, mas os tipa só como objeto genérico, então confira a forma de cada um na tabela:
+A API aceita esses tipos em `POST /v1/messages`, dentro da janela de 24h. O SDK Node 3.0.0 aceita `interactive`, `location` e `reaction` em `sdk.messages.send`, mas os tipa só como objeto genérico, então confira a forma de cada um na tabela:
 
 | Operação | Baileys | Arara (`POST /v1/messages`) |
 |---|---|---|

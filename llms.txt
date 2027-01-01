@@ -34,7 +34,7 @@ curl -X POST https://api.ararahq.com/v1/messages \
 
 Guarde o `id`: é ele que volta no webhook.
 
-### 2. Enviar (Node, `npm install @ararahq/sdk`, versão 2.0.1, CommonJS)
+### 2. Enviar (Node, `npm install @ararahq/sdk`, versão 3.0.0, CommonJS)
 
 ```javascript
 const { NodeSDK } = require('@ararahq/sdk');
@@ -54,7 +54,7 @@ async function enviarConfirmacao(pedido) {
 }
 ```
 
-### 3. Enviar (Python, `pip install ararahq-sdk`, versão 2.0.1)
+### 3. Enviar (Python, `pip install ararahq-sdk`, versão 2.1.0)
 
 ```python
 from arara_api_sdk import AraraClient
@@ -346,7 +346,7 @@ Assíncronos (status `FAILED` via webhook `message.status_updated`, campo `error
 ## Ferramentas prontas
 
 - MCP Server `@ararahq/mcp` v7 (agentes de IA operam a conta em linguagem natural), 9 tools do dia a dia (mais automações, caixa de entrada, lembretes, equipe, links e números): `whoami`, `send_whatsapp`, `broadcast`, `campaign_report`, `check_status`, `create_template`, `save_contacts`, `opt_out`, `read_conversation`. Local: `npx -y @ararahq/mcp login` e cliente stdio com `npx -y @ararahq/mcp --stdio`. Hospedado: Streamable HTTP em `https://mcp.ararahq.com/mcp` com OAuth — https://docs.ararahq.com/mcp-server
-- SDKs: Node `@ararahq/sdk` 2.0.1 (npm), Python `ararahq-sdk` 2.0.1 (PyPI), PHP `ararahq/sdk` 2.0.1 (Packagist), Java `com.ararahq:arara-java-sdk` 2.0.0 (GitHub Packages, exige usuário e token do GitHub; não está no Maven Central), Go `github.com/ararahq/arara-go-sdk` v1.0.1 (tag no GitHub), Ruby `ararahq` 1.0.1 (RubyGems) — https://docs.ararahq.com/sdks
+- SDKs: Node `@ararahq/sdk` 3.0.0 (npm), Python `ararahq-sdk` 2.1.0 (PyPI), PHP `ararahq/sdk` 2.1.0 (Packagist), Java `com.ararahq:arara-java-sdk` 2.1.0 (Maven Central), Go `github.com/ararahq/arara-go-sdk` v1.1.0 (tag no GitHub), Ruby `ararahq` 1.1.0 (RubyGems); todos enviam WhatsApp, SMS e e-mail e conferem a assinatura do webhook — https://docs.ararahq.com/sdks
 - CLI `arara` (Go): `curl -fsSL https://raw.githubusercontent.com/ararahq/cli/main/install.sh | sh`, `go install github.com/ararahq/cli/cmd/arara@latest` ou binário em GitHub Releases. `arara login`, `arara send`, `arara api` — https://docs.ararahq.com/cli
 - Coleção Postman: https://github.com/ararahq/arara-postman
 

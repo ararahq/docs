@@ -12,7 +12,7 @@ pip install ararahq-sdk
 
 [![PyPI](https://img.shields.io/pypi/v/ararahq-sdk)](https://pypi.org/project/ararahq-sdk/)
 
-Versão publicada: **2.0.1**. Python 3.8+. Dependências: `httpx`, `pydantic` v2, `pydantic-settings` e `tenacity`.
+Versão publicada: **2.1.0**. Python 3.8+. Dependências: `httpx`, `pydantic` v2, `pydantic-settings` e `tenacity`.
 
 <Note>
   O nome no PyPI é `ararahq-sdk` (`pip install ararahq-sdk`). No código, o import é `arara_api_sdk` (`from arara_api_sdk import AraraClient`). Os dois nomes são do mesmo pacote.
@@ -90,6 +90,12 @@ client.messages.send(SendMessageRequest(
     receiver="+5511999999999",
     body="Oi! Vi sua dúvida e respondo já já.",
 ))
+```
+
+Para SMS ou e-mail, informe `channel` (`"sms"` ou `"email"`) com `body`; e-mail aceita também `subject`, `html` e `reply_to_email`:
+
+```python
+client.messages.send(SendMessageRequest(receiver="+5511999999999", channel="sms", body="Seu código é 1234"))
 ```
 
 Para consultar depois, use `client.messages.get(id)`. Ele só devolve mensagens do mesmo usuário dono da chave (ver **Limitações conhecidas**). Para enviar o mesmo template a até 1.000 números, use `client.messages.send_batch(BatchMessageRequest(...))` e `client.messages.list_by_batch(batch_id)`. Em produção, acompanhe o status pelo webhook `message.status_updated`.
@@ -180,7 +186,7 @@ Toda exceção expõe `status_code`, `response_body` (o JSON da resposta), `mess
 
 ## Retentativas e idempotência
 
-O SDK retenta 5xx, 429, erro de conexão e timeout, com espera exponencial entre 2s e 10s, até `max_retries` vezes. Em 429 ele espera o `Retry-After` da resposta; se o valor passar de 60s, não retenta e levanta `AraraRateLimitError`.
+O SDK retenta 5xx, 429, erro de conexão e timeout, com espera exponencial entre 2s e 10s, até `max_retries` vezes. Em 429 e 503 ele espera o `Retry-After` da resposta. `Retry-After` acima de 60s e `MARKETING_FREQUENCY_EXCEEDED` não são repetidos.
 
 Todo envio (`messages.send`, `messages.send_batch` e `campaigns.create`) manda o header `Idempotency-Key`. Sem `idempotency_key`, o SDK gera um UUID por chamada e repete o mesmo valor em cada retentativa, então um timeout depois de a API aceitar o pedido não duplica a mensagem. Passe o seu para dedupe entre processos e reinícios:
 
@@ -192,29 +198,22 @@ Repetir a mesma chave em `messages.send` devolve a mensagem original, mesmo com 
 
 ## Webhooks
 
-O SDK não tem helper de webhook. Valide a assinatura antes de processar, com o corpo cru da requisição (os bytes exatamente como chegaram, antes de qualquer parse). A string assinada é `"{X-Arara-Timestamp}.{corpo cru}"`:
+Valide a assinatura com `verify_webhook_signature`, passando o corpo cru da requisição (os bytes como chegaram, antes de interpretar o JSON):
 
 ```python
-import hashlib
-import hmac
-import time
+import os
+from arara_api_sdk import verify_webhook_signature
 
-TOLERANCE_SECONDS = 300
-
-def is_valid_arara(raw_body: bytes, headers: dict, secret: str) -> bool:
-    timestamp = headers.get("X-Arara-Timestamp")
-    signature = headers.get("X-Arara-Signature")
-    if not isinstance(timestamp, str) or not isinstance(signature, str):
-        return False
-    if not signature.startswith("sha256=") or not timestamp.isdigit():
-        return False
-    if abs(time.time() - int(timestamp)) > TOLERANCE_SECONDS:
-        return False
-    expected = hmac.new(secret.encode(), timestamp.encode() + b"." + raw_body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, signature[len("sha256="):])
+def is_valid_arara(raw_body: bytes, headers: dict) -> bool:
+    return verify_webhook_signature(
+        payload=raw_body,
+        signature=headers["X-Arara-Signature"],
+        timestamp=headers["X-Arara-Timestamp"],
+        secret=os.environ["ARARA_WEBHOOK_SECRET"],  # whsec_..., do painel
+    )
 ```
 
-Use `hmac.compare_digest`, nunca `==`. Depois de validar, trate o evento pelo campo `event`. Detalhes e catálogo em [Webhooks](/webhooks).
+Entregas com mais de 5 minutos de diferença são recusadas (`tolerance_seconds`). Depois de validar, trate o evento pelo campo `event`. Detalhes e catálogo em [Webhooks](/webhooks).
 
 A URL do webhook é cadastrada pelo [painel](https://app.ararahq.com/dashboard/webhooks). A API não aceita essa configuração com chave de API.
 
@@ -242,8 +241,7 @@ Leituras de contacts, conversations e extrato aceitam chave `READ`. Opt-outs, sm
 | Item | Comportamento |
 |---|---|
 | `messages.get` | A API só devolve mensagens enviadas pelo mesmo usuário dono da chave; mensagem de outro membro da organização responde 403 com corpo vazio. |
-| `media_url` em `SendMessageRequest` | Descontinuado. Mande a mídia do header como primeiro item de `template_variables`. |
-| Webhooks | O SDK não configura webhook. `organizations`, `users`, `brain` e `payments` não existem na 2.0.0. |
+| Webhooks | O SDK não configura webhook. `organizations`, `users`, `brain` e `payments` não existem no SDK. |
 
 ## Próximos passos
 

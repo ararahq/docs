@@ -228,7 +228,7 @@ A API responde `202`. Repetir a mesma `Idempotency-Key` devolve a mensagem origi
 </Steps>
 
 <Warning>
-  Na 2.0.0 do SDK, `WebhookUtils::verifySignature($body, $signature, $secret, $timestamp)` faz a mesma conferência (assinatura sobre `timestamp.corpo` e janela anti-replay) e pode substituir o código manual acima. Se mantiver o manual, compare com `hash_equals`, que é em tempo constante. Nunca use `==`. Quem está na 1.8.1 deve atualizar: lá a função não inclui o timestamp e nunca confere.
+  No SDK 2.x, `WebhookUtils::verifySignature($body, $signature, $secret, $timestamp)` faz a mesma conferência (assinatura sobre `timestamp.corpo` e janela anti-replay) e pode substituir o código manual acima. Se mantiver o manual, compare com `hash_equals`, que é em tempo constante. Nunca use `==`. Quem está na 1.8.1 deve atualizar: lá a função não inclui o timestamp e nunca confere.
 </Warning>
 
 Responda `2xx` rápido. Quando a entrega falha, a Arara tenta de novo, então o controller precisa aguentar o mesmo evento mais de uma vez. Use o header `X-Arara-Delivery-Id` para deduplicar. Prazos e intervalos estão em [Entrega](/webhooks#entrega).
