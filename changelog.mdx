@@ -13,6 +13,11 @@ Histórico de mudanças significativas. Adotamos [SemVer](https://semver.org/lan
 
 ## Dezembro 2026
 
+### Chaves de API, 31/12/2026
+- **Só uma pessoa logada mexe na equipe, no plano e no pagamento**: escritas em `/v1/team/**`, `/v1/billing/**`, `/v1/subscription/**`, plano, dados fiscais, recarga automática, conexões de cobrança e confirmação de ação do suporte respondem `403` a chaves de API, inclusive `ADMIN` (`error.code = DASHBOARD_ONLY`). As leituras não mudam, e o painel e o login do MCP e do CLI continuam iguais. Quem fazia alguma dessas escritas com chave passa a fazer pelo painel.
+- **Chave nova sem escopo nem permissões nasce de envio** (`READ`, `MESSAGES_SEND`, `CAMPAIGNS_SEND`), não mais `ADMIN`. As chaves que já existem mantêm as permissões.
+- **Criação de chave mais estrita**: escopo desconhecido ou `expiresAt` ilegível responde `422`. `SEND_ONLY` é aceito como `SEND`.
+
 ### Funções removidas em 28/12/2026
 Nenhuma conta usou estas funções nos últimos 30 dias, então elas saem sem os 6 meses de aviso.
 
