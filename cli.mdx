@@ -7,7 +7,7 @@ keywords: ['cli', 'terminal', 'arara cli', 'linha de comando', 'go', 'arara send
 
 O `arara` é a CLI da Arara. Binário único em Go para macOS, Linux e Windows (amd64/arm64), sem Node e sem Python.
 
-Serve para ver a API funcionando antes de escrever código e para a operação do dia a dia: conferir status de mensagem, acompanhar eventos, depurar webhook.
+Serve para ver a API funcionando antes de escrever código e para a operação do dia a dia: conferir status de mensagem, ver o histórico de envios e chamar a API.
 
 <Note>
   O `arara mcp` da CLI é um servidor MCP local e enxuto, separado do pacote `@ararahq/mcp`. Para conectar Claude, Cursor ou outro agente, use o [MCP Server](/mcp-server).
@@ -32,7 +32,7 @@ arara send --to +5511999999999 --template confirmacao_pedido --vars "João,ARA-1
 curl -fsSL https://raw.githubusercontent.com/ararahq/cli/main/install.sh | sh
 ```
 
-Para fixar versão ou diretório, use `ARARA_VERSION` (ex.: `v0.2.0`) e `ARARA_INSTALL_DIR`.
+Para fixar versão ou diretório, use `ARARA_VERSION` (ex.: `v0.3.0`) e `ARARA_INSTALL_DIR`.
 
 <CardGroup cols={2}>
   <Card title="Windows (PowerShell)" icon="windows">
@@ -76,7 +76,7 @@ echo "$ARARA_API_KEY" | arara login
 arara login --key "$ARARA_API_KEY"
 ```
 
-Chaves são geradas no [Dashboard](https://app.ararahq.com), em **API Keys**, ou com `arara keys create --name "<onde a chave será usada>"`. Toda chave é de produção (`ara_live_...`).
+Chaves são geradas no [Dashboard](https://app.ararahq.com), em **API Keys**, ou com `arara keys create --name "<onde a chave será usada>"`, que exige o login pelo navegador. Toda chave é de produção (`ara_live_...`), e `--mode sandbox` ou `--mode test` são recusados.
 
 <Warning>
   A Arara não tem modo de teste. Todo `arara send` entrega de verdade e debita do saldo da carteira. Use `--dry-run` para ver payload e custo estimado antes de enviar.
@@ -84,7 +84,7 @@ Chaves são geradas no [Dashboard](https://app.ararahq.com), em **API Keys**, ou
 
 ### Perfis e organizações
 
-Para operar mais de uma conta, use perfis. A flag global `-p/--profile` escolhe o perfil de cada comando:
+Para operar mais de uma conta, use perfis. A flag global `-p/--profile` escolhe o perfil de cada comando; sem ela vale o perfil ativo, e um nome desconhecido é erro:
 
 ```bash
 arara profile add cliente-x
@@ -114,11 +114,19 @@ arara send \
   --to +5511999999999 \
   --template confirmacao_pedido \
   --vars "João,ARA-12345"
+
+# SMS e e-mail
+arara send --channel sms --to +5511999999999 --body "Seu código é 1234"
+arara send --channel email --to cliente@example.com --subject "Pedido" --body "Saiu para entrega"
 ```
 
 | Flag | Descrição |
 |---|---|
-| `--to` | Telefone do destinatário (ex.: `+5511999999999`). |
+| `--to` | Telefone do destinatário (ex.: `+5511999999999`), ou o e-mail com `--channel email`. |
+| `--channel` | `whatsapp` (padrão), `sms` ou `email`. |
+| `--subject`, `--html`, `--reply-to-email` | Assunto, corpo HTML e endereço de resposta do e-mail. |
+| `--media-url` | Arquivo enviado no WhatsApp, com `--body` como legenda. |
+| `--sender` | Número da conta que envia (E.164). |
 | `--template` | Nome do template aprovado. |
 | `--vars` | Variáveis do template separadas por vírgula. |
 | `--body` | Texto livre. Só funciona com a [janela de 24h](/concepts/24h-window) aberta. Não combina com `--template`. |
@@ -189,6 +197,8 @@ A criação de template não tem subcomando. Use o [Dashboard](https://app.arara
 | `arara mcp` | Roda a CLI como servidor MCP local (ver abaixo). |
 | `arara docs` | Abre esta documentação no navegador. |
 
+Os comandos `arara keys` exigem o login pelo navegador, não uma chave de API.
+
 Use `arara <comando> --help` para ver todas as flags.
 
 ## Formatos de saída
@@ -223,6 +233,8 @@ arara settings set hooks.preSend "./scripts/checa-template.sh" --project
 | `pre-campaign` | `hooks.preCampaign` | Saída diferente de zero cancela a campanha. |
 | `post-campaign` | `hooks.postCampaign` | Só registra; não interrompe. |
 | `on-error` | `hooks.onError` | Só registra; não interrompe. |
+
+Os hooks rodam no `arara send` com flags e no `arara campaigns create`, não no assistente interativo, no REPL, nas ferramentas MCP nem no `arara api`.
 
 O script recebe o payload do evento em JSON pelo stdin e as variáveis `ARARA_EVENT`, `ARARA_PROFILE` e `ARARA_MODE`. O tempo limite padrão é 30s, ajustável em `hookTimeoutSeconds`.
 
