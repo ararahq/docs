@@ -116,7 +116,7 @@ Os dois endpoints, o formato de resposta e as tabelas de `status` e `kind` estã
 | `charge.paid` | Não | Qualquer cobrança da organização foi paga. |
 | `charge.expired` | Não | Uma cobrança venceu sem pagamento. |
 
-Os gatilhos `webhook`, `cart.abandoned` e `payment.failed` podem aparecer em automações antigas, mas não disparam mais.
+Os gatilhos `webhook`, `cart.abandoned`, `payment.failed` e `purchase.canceled` podem aparecer em automações antigas, mas não disparam mais.
 
 Só `button.replied` exige `triggerConfig`, com `{ "replyId": "...", "templateName?": "..." }`. Os demais ignoram o campo. Gatilho inexistente é recusado com `400 AUTOMATION_TRIGGER_INVALID`; `triggerConfig` inválido em `button.replied` (sem `replyId`), com `400 AUTOMATION_TRIGGER_CONFIG_INVALID`.
 
